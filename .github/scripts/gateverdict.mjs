@@ -35,17 +35,16 @@ export function zanityProdVerdict(report, failed) {
   const findings = report && Array.isArray(report.findings) ? report.findings : null;
   if (!findings) return verdict({ gate: "zanity", status: "infra-error", reason: "zanity printed no findings array", failureClass: "infra" });
   const items = [];
-  for (const f of findings) {
-    if (f.severity !== "error") continue;
+  for (const f of findings.filter((item) => item.severity === "error" || item.severity === "warning")) {
     const path = f.path;
     const rule = f.rule;
-    assert(typeof path === "string" && path.length > 0, `zanityProdVerdict reports the file of an error as ${JSON.stringify(path)}, and an error with no path is one a reader cannot act on`);
-    assert(typeof rule === "string" && rule.length > 0, `zanityProdVerdict reports the rule of the ${JSON.stringify(path)} error as ${JSON.stringify(rule)}, and an error whose rule is blank names nothing a reader can look up`);
+    assert(typeof path === "string" && path.length > 0, `zanityProdVerdict reports the file of a ${f.severity} finding as ${JSON.stringify(path)}, and a finding with no path is one a reader cannot act on`);
+    assert(typeof rule === "string" && rule.length > 0, `zanityProdVerdict reports the rule of the ${JSON.stringify(path)} ${f.severity} finding as ${JSON.stringify(rule)}, and a finding whose rule is blank names nothing a reader can look up`);
     items.push({ path, line: f.line, severity: f.severity, rule, message: f.message, fix: f.fix });
   }
-  if (items.length > 0) return verdict({ gate: "zanity", status: "fail", reason: `${items.length} --production error(s), which no baseline entry covers`, items, failureClass: "code" });
+  if (items.length > 0) return verdict({ gate: "zanity", status: "fail", reason: `${items.length} --production error or warning finding(s), and this repo baselines none, so the tolerance is zero`, items, failureClass: "code" });
   if (!failed) return verdict({ gate: "zanity", status: "pass" });
-  return verdict({ gate: "zanity", status: "infra-error", reason: "the run failed and reported no error-severity finding, so its exit and its report disagree", failureClass: "infra" });
+  return verdict({ gate: "zanity", status: "infra-error", reason: "the run failed and reported no error- or warning-severity finding, so its exit and its report disagree", failureClass: "infra" });
 }
 
 export function skipVerdict(gate, reasons) {
