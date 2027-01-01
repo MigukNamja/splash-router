@@ -5,14 +5,17 @@ import { view } from "./state.mjs";
 import { dispatch } from "./forward.mjs";
 import { restart } from "./admin.mjs";
 import { heartbeat, sweep } from "./heartbeat.mjs";
+import { pollTelemetry } from "./telemetry.mjs";
 
 function onListening(ctx) {
   assert(Number.isInteger(ctx?.port), `onListening expects an integer router port, received ${ctx?.port}`);
   assert(typeof ctx?.launchctlBin === "string", "onListening expects a launchctl binary");
   console.log(`[router] listening on http://127.0.0.1:${ctx.port}/v1`);
+  const lineage = ctx.lineage;
   console.log(ctx.loopDetect
     ? `[router] loop detection on (window ${ctx.loopOpts.window} chars, stuck ${ctx.stuckMs}ms, cooldown ${ctx.cooldownMs}ms); restarts kickstart the engine via ${ctx.launchctlBin}`
     : "[router] loop detection off; heartbeat and admin recovery remain active");
+  console.log(`[router] telemetry ${ctx.telemetry?.enabled ? `on (poll ${ctx.telemetry.ms}ms)` : "off"}; lineage fingerprinting ${lineage?.enabled ? `on (strike at jaccard ${lineage.opts.jaccard} over ${lineage.opts.minWords} words)` : "off"}; no-progress budget ${ctx.noProgress?.enabled ? `on (${ctx.noProgress.chars} chars / ${ctx.noProgress.ms}ms thinking-only)` : "off"}`);
 }
 
 async function handleCompletion(ctx, req, res) {
@@ -56,6 +59,9 @@ export function startServer(ctx) {
   const server = http.createServer(handleRequest.bind(null, ctx));
   setInterval(sweep.bind(null, ctx), ctx.sweepMs);
   if (ctx.heartbeatEnabled) setInterval(heartbeat.bind(null, ctx), ctx.heartbeatMs);
+  if (ctx.telemetry?.enabled) setInterval(() => {
+    pollTelemetry(ctx).catch(error => console.error(`[router] telemetry poll failed: ${error.message}`));
+  }, ctx.telemetry.ms);
   server.listen(ctx.port, "127.0.0.1", onListening.bind(null, ctx));
   return server;
 }

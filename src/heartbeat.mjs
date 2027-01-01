@@ -1,6 +1,16 @@
 import assert from "node:assert/strict";
 import { probeModel } from "./http.mjs";
 import { beginRecovery, doRestart, kickstart, landKickstart } from "./restart.mjs";
+import { telemetryEvidence } from "./telemetry.mjs";
+import { strikesWithin } from "./lineage.mjs";
+import { breachesWithin } from "./noprogress.mjs";
+
+function cooldownActive(ctx, model, now) {
+  assert(ctx?.cooldownMs > 0, `cooldownActive expects a positive cooldown, received ${ctx?.cooldownMs}`);
+  assert(model && typeof model === "object", "cooldownActive expects a model record");
+  assert(Number.isFinite(now), `cooldownActive expects a finite timestamp, received ${now}`);
+  return model.lastAutoRestart && now - model.lastAutoRestart < ctx.cooldownMs;
+}
 
 function hasStuckEntry(ctx, model, now) {
   assert(ctx?.stuckMs > 0, `hasStuckEntry expects a positive stuck threshold, received ${ctx?.stuckMs}`);
@@ -11,7 +21,7 @@ function hasStuckEntry(ctx, model, now) {
 function restartStuckModel(ctx, name, model, now) {
   assert(ctx?.models[name], "restartStuckModel expects a known model");
   assert(Number.isFinite(now), `restartStuckModel expects a finite timestamp, received ${now}`);
-  if (model.lastAutoRestart && now - model.lastAutoRestart < ctx.cooldownMs) {
+  if (cooldownActive(ctx, model, now)) {
     if (!model.suppressed) {
       model.suppressed = true;
       console.warn(`[router] ${name}: loop persists, but a restart happened less than ${ctx.cooldownMs}ms ago; suppressed`);
@@ -19,6 +29,38 @@ function restartStuckModel(ctx, name, model, now) {
     return;
   }
   console.warn(`[router] ${name}: repeating pattern persisted ${ctx.stuckMs}ms; force-restarting the engine`);
+  doRestart(ctx, name, { auto: true }).catch(error => console.error(`[router] auto-restart error for ${name}:`, error));
+}
+
+function escalationSignal(ctx, name, model, now) {
+  assert(ctx?.models?.[name], "escalationSignal expects a known model");
+  assert(Number.isFinite(now), `escalationSignal expects a finite timestamp, received ${now}`);
+  const lineage = ctx.lineage;
+  const strikes = lineage?.enabled ? strikesWithin(lineage, name, now) : 0;
+  if (strikes >= (lineage?.opts?.strikes ?? 2)) return `near-duplicate outputs x${strikes}`;
+  const breaches = breachesWithin(model, ctx.noProgress, now);
+  if (breaches >= (ctx.noProgress?.breaches ?? 2)) return `no-progress breaches x${breaches}`;
+  return null;
+}
+
+function checkEscalation(ctx, name, model, now) {
+  assert(ctx?.models?.[name], "checkEscalation expects a known model");
+  assert(Number.isFinite(now), `checkEscalation expects a finite timestamp, received ${now}`);
+  const signal = escalationSignal(ctx, name, model, now);
+  if (!signal) return;
+  if (now - (model.lastEscalationLog || 0) < 30000) return;
+  model.lastEscalationLog = now;
+  const telemetry = ctx.telemetry;
+  const evidence = telemetryEvidence(telemetry?.models?.get(name));
+  if (!evidence) {
+    console.warn(`[router] ${name}: ${signal} without engine telemetry evidence; held`);
+    return;
+  }
+  if (cooldownActive(ctx, model, now)) {
+    console.warn(`[router] ${name}: ${signal} with evidence (${evidence}), but a restart happened less than ${ctx.cooldownMs}ms ago; suppressed`);
+    return;
+  }
+  console.warn(`[router] ${name}: ${signal} with engine telemetry evidence (${evidence}); force-restarting the engine`);
   doRestart(ctx, name, { auto: true }).catch(error => console.error(`[router] auto-restart error for ${name}:`, error));
 }
 
@@ -104,5 +146,6 @@ export function sweep(ctx) {
       continue;
     }
     if (model.state === "restarting") maybeKickstartRecovery(ctx, name);
+    else if (model.state === "ready") checkEscalation(ctx, name, model, now);
   }
 }

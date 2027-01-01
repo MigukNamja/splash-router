@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import http from "node:http";
 import { send } from "./http.mjs";
 import { createStreamEntry, observe } from "./stream.mjs";
+import { noteCompletion, inputHash } from "./lineage.mjs";
 
 export function enqueue(ctx, name, request) {
   assert(ctx?.models[name], `enqueue expects a known model, received ${name}`);
@@ -81,6 +82,15 @@ function handle503(ctx, name, entry, upstream) {
   upstream.on("end", () => finish503(ctx, name, entry, { upstream, chunks }));
 }
 
+function watchStream(ctx, entry, upstream, isSse) {
+  assert(ctx?.models[entry.name], `watchStream expects a known model, received ${entry.name}`);
+  assert(typeof isSse === "boolean", `watchStream expects a boolean SSE flag, received ${typeof isSse}`);
+  if (ctx.loopDetect || ctx.noProgress?.enabled || ctx.lineage?.enabled) upstream.on("data", chunk => {
+    try { observe(ctx, entry, chunk, isSse); }
+    catch (error) { console.error(`[router] stream observation failed for ${entry.name}: ${error.message}`); }
+  });
+}
+
 function handleUpstreamResponse(ctx, name, entry, upstream) {
   assert(ctx?.models[name], `handleUpstreamResponse expects a known model, received ${name}`);
   assert(upstream && typeof upstream.pipe === "function", "handleUpstreamResponse expects a response stream");
@@ -96,11 +106,21 @@ function handleUpstreamResponse(ctx, name, entry, upstream) {
   }
   res.writeHead(upstream.statusCode, upstream.headers);
   const isSse = /text\/event-stream/i.test((upstream.headers || {})["content-type"] || "");
-  if (ctx.loopDetect) upstream.on("data", chunk => {
-    try { observe(ctx, entry, chunk, isSse); }
-    catch (error) { console.error(`[router] stream observation failed for ${name}: ${error.message}`); }
-  });
+  watchStream(ctx, entry, upstream, isSse);
   upstream.pipe(res);
+}
+
+function noteLineage(ctx, name, entry) {
+  assert(ctx?.models?.[name], "noteLineage expects a known model");
+  assert(entry?.body, "noteLineage expects a stream entry with a body");
+  if (!ctx.lineage?.enabled) return;
+  const output = entry.contentTail || entry.reasoningTail || entry.rawTail || "";
+  if (!output) return;
+  try {
+    noteCompletion(ctx.lineage, name, { inputHash: inputHash(entry.body), output }, Date.now());
+  } catch (error) {
+    console.error(`[router] lineage note failed for ${name}: ${error.message}`);
+  }
 }
 
 export function forward(ctx, name, request) {
@@ -115,7 +135,7 @@ export function forward(ctx, name, request) {
     hostname: "127.0.0.1", port: model.port, path: req.url, method: req.method, headers,
   }, upstream => {
     upstream.on("error", () => handleUpstreamFailure(ctx, name, entry));
-    upstream.on("end", () => model.active.delete(entry));
+    upstream.on("end", () => { model.active.delete(entry); noteLineage(ctx, name, entry); });
     handleUpstreamResponse(ctx, name, entry, upstream);
   });
   entry.request = requestUpstream;

@@ -47,6 +47,26 @@ export function probeJson(ctx, port, path) {
   });
 }
 
+export function probeText(ctx, port, path) {
+  assert(ctx?.apiKey, "probeText expects an API key");
+  assert(Number.isInteger(port), `probeText expects an integer port, received ${port}`);
+  assert(typeof path === "string", "probeText expects a path");
+  return new Promise((resolve, reject) => {
+    const request = http.request({
+      hostname: "127.0.0.1", port, path, method: "GET",
+      headers: { authorization: `Bearer ${ctx.apiKey}` },
+    }, res => {
+      const chunks = [];
+      res.on("data", chunk => chunks.push(chunk));
+      res.on("end", () => resolve({ status: res.statusCode, text: Buffer.concat(chunks).toString() }));
+      res.on("error", reject);
+    });
+    request.setTimeout(ctx.healthTimeoutMs, () => request.destroy(new Error("metrics probe timeout")));
+    request.on("error", reject);
+    request.end();
+  });
+}
+
 export async function upstreamModels(ctx, port) {
   assert(ctx?.apiKey, "upstreamModels expects an API key");
   assert(Number.isInteger(port), `upstreamModels expects an integer port, received ${port}`);
