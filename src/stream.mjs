@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { StringDecoder } from "node:string_decoder";
 import { detectStreamLoop } from "./loopdetect.mjs";
 import { budgetBreach, noteBreach } from "./noprogress.mjs";
+import { replyAborted } from "./http.mjs";
 
 export function appendTail(ctx, tail, text) {
   assert(ctx?.loopOpts, "appendTail expects loop options");
@@ -98,7 +99,15 @@ function cancelStream(entry) {
   entry.aborted = true;
   try { entry.request?.destroy(); }
   catch (error) { console.error(`[router] could not close upstream request for ${entry.name}: ${error.message}`); }
-  if (!entry.res.destroyed) entry.res.destroy();
+  let replied = null;
+  try {
+    replied = replyAborted(entry.res, entry.name, entry.sse);
+  } catch (error) {
+    console.error(`[router] could not reply to the cancelled request for ${entry.name}: ${error.message}`);
+  }
+  if (!replied && !entry.res.destroyed && !entry.res.writableEnded) entry.res.destroy();
+  const detail = replied === "503" ? "503 engine_recovering" : replied === "sse" ? "a terminal SSE error frame" : "no terminal reply";
+  console.log(`[router] ${entry.name}: cancelled stream answered with ${detail}`);
 }
 
 function checkNoProgress(ctx, entry, now) {
@@ -132,7 +141,7 @@ export function createStreamEntry(ctx, name, request) {
   assert(request?.body instanceof Buffer, `createStreamEntry expects a buffered body, received ${typeof request?.body}`);
   const { req, res, body } = request;
   return {
-    res, name, req, body, request: null, aborted: false, failed: false,
+    res, name, req, body, request: null, aborted: false, failed: false, sse: false,
     loopSince: null, loopMisses: 0, clearMisses: ctx.loopClearMisses,
     rawTail: "", contentTail: "", reasoningTail: "", pending: "", lastCheck: 0,
     thinkingChars: 0, contentChars: 0, toolCalls: 0, thinkingSince: 0, breached: false,

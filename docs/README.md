@@ -76,7 +76,11 @@ When any live stream on a model has been repeating for `LOOP_STUCK_MS`
 (default 5000), a sweep every `LOOP_SWEEP_MS` (default 1000) force-restarts
 that model's engine for real:
 
-1. in-flight requests to the model are aborted; new ones queue,
+1. in-flight requests to the model are aborted; new ones queue. An aborted
+   request is answered before the connection closes: a 503 `engine_recovering`
+   with `retry-after` while its response headers have not been sent yet, or a
+   best-effort terminal SSE error frame when the stream is already in flight;
+   when neither reply is possible the socket is destroyed, as before,
 2. `launchctl kickstart -k gui/<uid>/com.splash.<model>` replaces the engine,
 3. the router polls the engine's `/ready` endpoint (first poll after
    `RESTART_FIRST_POLL_MS` default 3000, every `RESTART_POLL_MS` default 2000,
@@ -164,8 +168,14 @@ Connection failures, upstream 502/504 responses, and Splash recovery 503s
 (`engine_recovering` or `runtime_unavailable`) are retried through the queue.
 Other upstream 503 responses are passed through rather than causing a restart.
 A failure after response headers have been sent disconnects that active stream;
-it is not replayed. Requeued requests use `RECOVERY_WAIT_MS` (default `WAIT_MS`,
-300000 ms), so a normal multi-minute reload does not produce a premature error.
+it is not replayed. Requests aborted by a restart or kill, or cancelled by the
+no-progress budget, are answered before the connection closes: a 503
+`engine_recovering` with `retry-after` while response headers have not been
+sent, or a best-effort terminal SSE error frame mid-stream; when neither is
+possible the socket is destroyed. Queued requests are unaffected: they still
+wait and flush when the model serves again. Requeued requests use
+`RECOVERY_WAIT_MS` (default `WAIT_MS`, 300000 ms), so a normal multi-minute
+reload does not produce a premature error.
 
 After `RECOVERY_KICKSTART_DELAY_MS` (default 10000) with a down status, the
 recovery sweep may issue the same launchd kickstart as the loop watchdog. The

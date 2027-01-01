@@ -106,6 +106,7 @@ function handleUpstreamResponse(ctx, name, entry, upstream) {
   }
   res.writeHead(upstream.statusCode, upstream.headers);
   const isSse = /text\/event-stream/i.test((upstream.headers || {})["content-type"] || "");
+  entry.sse = isSse;
   watchStream(ctx, entry, upstream, isSse);
   upstream.pipe(res);
 }
