@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { isLexWordChar } from "./spans.mjs";
 
 export const JS_REGEX_KEYWORDS = new Set([
   "return", "typeof", "instanceof", "in", "of", "new", "delete", "void",
@@ -8,15 +7,7 @@ export const JS_REGEX_KEYWORDS = new Set([
 
 export const JS_BLOCKED_TAIL = /[0-9)\]'"`}.]/;
 
-export function jsWordEnd(text, i) {
-  assert(typeof text === "string", `the word end was walked in ${typeof text}, not the file text — callers hand it the source the token walk scans`);
-  assert(Number.isInteger(i) && i >= 0 && i <= text.length, `the word was opened at offset ${i} — a word end reads the text from there forward, so the offset must sit inside it`);
-  let j = i;
-  while (j < text.length && isLexWordChar(text[j])) j++;
-  return j;
-}
-
-export function scanJsRegexBody(s, from) {
+export function scanJsRegexEnd(s, from) {
   assert(s.text[from] === "/", `the regex body was scanned from offset ${from}, which reads ${JSON.stringify(s.text[from])}, not the "/" that opens a regex — jsRegex and the brace walker route a body here only at the slash`);
   assert(Number.isInteger(from) && from >= 0 && from < s.n, `the regex body was scanned from offset ${from} of the ${s.n}-unit text — the body walk steps it inside the text`);
   let inClass = false;
@@ -43,9 +34,23 @@ function jsRegexClass(c, inClass) {
 }
 
 function jsRegexFlagsEnd(text, i) {
-  assert(text[i] === "/", `the flags were read from offset ${i}, which reads ${JSON.stringify(text[i])}, not the closing slash — scanJsRegexBody routes a regex here only at the slash that ends the body`);
+  assert(text[i] === "/", `the flags were read from offset ${i}, which reads ${JSON.stringify(text[i])}, not the closing slash — scanJsRegexEnd routes a regex here only at the slash that ends the body`);
   assert(Number.isInteger(i) && i >= 0 && i < text.length, `the flags were read from offset ${i} of the ${text.length}-unit text — the flag walk steps it inside the text`);
   let j = i + 1;
   while (j < text.length && /[a-z]/.test(text[j])) j++;
+  return j;
+}
+
+export function jsRegex(s, i) {
+  assert(s.text[i] === "/", `the regex was scanned from offset ${i}, which reads ${JSON.stringify(s.text[i])}, not the slash that opens a regex — jsSlash routes a body here only at a slash the heuristic allowed`);
+  assert(Number.isInteger(i) && i >= 0 && i < s.n, `the regex was scanned from offset ${i} of the ${s.n}-unit text — the body walk steps it inside the text`);
+  const j = scanJsRegexEnd(s, i);
+  if (j < 0) {
+    s.prevSig = "/";
+    s.prevWord = "";
+    return i + 1;
+  }
+  s.prevSig = "regex";
+  s.prevWord = "";
   return j;
 }

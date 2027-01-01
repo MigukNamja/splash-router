@@ -81,15 +81,14 @@ export function matches(prefix, path) {
   return path === prefix || path.startsWith(prefix.endsWith("/") ? prefix : `${prefix}/`);
 }
 
-export function contractCommand(manifest) {
+export function contractArgv(manifest) {
   assert(
     Array.isArray(manifest.contractSuites) && manifest.contractSuites.length > 0,
-    `contractCommand runs the group readManifest() refuses an empty map over; it was handed ${manifest?.contractSuites === undefined ? "no" : typeof manifest.contractSuites} contractSuites, so the always-run group would be an empty command`,
+    `contractArgv runs the group readManifest() refuses an empty map over; it was handed ${manifest?.contractSuites === undefined ? "no" : typeof manifest.contractSuites} contractSuites, so the always-run group would be an empty argv`,
   );
-  const command = `node --test ${manifest.contractSuites.map((s) => JSON.stringify(s.path)).join(" ")}`;
   assert(
     manifest.contractSuites.every((s) => typeof s?.path === "string" && s.path !== ""),
-    `contractCommand is what a human reruns by hand, and one of the ${manifest.contractSuites.length} contract suites carries no path — the group would run a literal "" as a test file and refuse the run`,
+    `contractArgv is what a human reruns by hand, and one of the ${manifest.contractSuites.length} contract suites carries no path — the group would run a literal "" as a test file and refuse the run`,
   );
-  return command;
+  return ["node", "--test", ...manifest.contractSuites.map((s) => s.path)];
 }

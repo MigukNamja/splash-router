@@ -4,11 +4,8 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 
 const LIB = join(import.meta.dirname, "gate-slots.sh");
+const WRAP = join(import.meta.dirname, "gate-slot-wrap.sh");
 const TRIED_ENV = "SUITE_SLOT_TRIED";
-const WRAP = `. "$1"
-shift
-slot_acquire
-exec "$@"`;
 
 export function slotHeld(env = process.env) {
   const held = env.CEZAR_SLOT_HELD ?? "";
@@ -23,12 +20,12 @@ export function slotReexec({ argv, env = process.env, root = process.cwd(), labe
   assert(typeof label === "string" && label !== "", `the queued line is signed ${JSON.stringify(label)} so the operator can tie it to the runner that printed it, and an empty label leaves a wait with no owner`);
   assert(typeof write === "function", `slotReexec reports with ${typeof write}; the slot line and any refusal are the only trace a queued run leaves, and a writer that is not a function throws where a wait should be announced`);
   if (slotHeld(env) || env[TRIED_ENV] === "1") return null;
-  if (!existsSync(LIB)) {
-    write(`${label}: ${LIB} is not readable from ${root}; running without admission`);
+  if (![LIB, WRAP].every((p) => existsSync(p))) {
+    write(`${label}: ${LIB} or ${WRAP} is not readable from ${root}; running without admission`);
     return null;
   }
   write(`${label}: re-executing under a slot; ${TRIED_ENV}=1 keeps the re-exec from looping`);
-  const child = spawnSync("bash", ["-c", WRAP, "slot", LIB, ...argv], { cwd: root, env: { ...env, [TRIED_ENV]: "1" }, stdio: "inherit" });
+  const child = spawnSync("bash", [WRAP, LIB, ...argv], { cwd: root, env: { ...env, [TRIED_ENV]: "1" }, stdio: "inherit" });
   if (child.error) {
     write(`${label}: the slot wrapper could not be spawned (${child.error.message}); running without a slot`);
     return null;

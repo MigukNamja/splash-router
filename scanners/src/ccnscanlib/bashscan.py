@@ -8,25 +8,20 @@ code. A substitution inside a double-quoted string is skipped with it, and a
 quote inside a substitution is skipped with that.
 """
 
-from ccnscanlib.common import raise_fault
+from ccnscanlib.common import ScanCursor, raise_fault
 
 BASH_TOKEN_KINDS = ("word", "punct", "string", "heredoc")
 
 
-class BashScan:
-    """Cursor state and the opaque-span skippers: everything here consumes
-    text and moves the cursor; none of it emits a decision."""
+class BashScan(ScanCursor):
+    """The opaque-span skippers: everything here consumes text and moves the
+    cursor; none of it emits a decision."""
 
     def __init__(self, path, text):
-        assert isinstance(path, str), f"a scan was opened on {path!r}, which is not the path of a file, and every refusal the lexer raises names this value as the file it failed on"
-        assert isinstance(text, str), f"the scan of {path} was handed {type(text).__name__} as its source, and a lexer that indexes text by character would read the wrong characters out of it"
-        self.path = path
-        self.text = text
-        self.n = len(text)
-        self.i = 0
-        self.line = 1
-        self.toks = []
+        super().__init__(path, text)
         self.heredocs = []
+        assert self.heredocs == [] and self.toks == [], f"a fresh BashScan for {path} opens with {self.heredocs!r} as its heredocs and {len(self.toks)} tokens read, and the lexer would drain a heredoc that was never opened or count a command the scan never read"
+        assert self.n == len(text), f"the BashScan cursor for {path} measures {self.n} characters of source, not the {len(text)} it was handed, so the skippers would stop short of the last command"
 
     def fail(self, message):
         assert isinstance(message, str), f"the refusal for {self.path} carries the reason {message!r}, which is not text for a reader to read in the scanner's exit"

@@ -18,6 +18,21 @@ one, which is the bug this ticket exists to kill (#136: never guess).
 import sys
 
 
+class ScanCursor:
+    """The file, its text, and the position the lexers walk from: the state
+    every family scanner in the package opens on."""
+
+    def __init__(self, path, text):
+        assert isinstance(path, str), f"{type(self).__name__} was built for {path!r}, which is not the path of a file, and every refusal the lexer raises names this value as the file it failed on"
+        assert isinstance(text, str), f"{type(self).__name__} was built for {path} over {type(text).__name__} rather than text; every scanner below indexes that source character by character"
+        self.path = path
+        self.text = text
+        self.n = len(text)
+        self.i = 0
+        self.line = 1
+        self.toks = []
+
+
 class Fault(Exception):
     """A refusal the scanner printed and the entry point turns into an exit code.
 

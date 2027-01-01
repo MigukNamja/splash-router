@@ -36,13 +36,20 @@ export function abortActive(ctx, model) {
   model.active.clear();
 }
 
+export function landKickstart(model, recovery, ok) {
+  assert(model && typeof model === "object", "landKickstart expects the model record the recovery guard compares against");
+  assert(typeof ok === "boolean", "landKickstart expects a boolean launch result");
+  if (model.recovery !== recovery) return null;
+  if (!ok) recovery.kickstartIssued = false;
+  return model;
+}
+
 function onKickstart(ctx, name, recovery, auto, ok) {
   assert(ctx?.models[name], "onKickstart expects a known model");
   assert(typeof ok === "boolean", "onKickstart expects a launch result");
-  const model = ctx.models[name];
-  if (model.recovery !== recovery) return;
+  const model = landKickstart(ctx.models[name], recovery, ok);
+  if (model === null) return;
   if (!ok) {
-    recovery.kickstartIssued = false;
     if (auto) model.lastAutoRestart = 0;
     console.error(`[router] kickstart failed for ${name}; recovery will retry`);
   } else {

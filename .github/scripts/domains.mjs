@@ -34,7 +34,7 @@ function parseArgs(argv) {
 
 async function execute(root, opts, result, logBase) {
   const contract = result?.contract ?? {};
-  assert(contract.command?.length > 0, `the contract group runs after every selected domain and is judged by ${JSON.stringify(contract.command)}, and a plan without one reports a run that checked nothing across the domains`);
+  assert(contract.argv?.length > 0, `the contract group runs after every selected domain and is judged by ${JSON.stringify(contract.argv)}, and a plan without one reports a run that checked nothing across the domains`);
   assert(Array.isArray(contract.paths), `the summary line counts ${JSON.stringify(contract.paths)} cross-domain pins, and a plan whose contract carries no list prints a count the operator reads as "none"`);
   const notRun = [];
   const runOne = async (name, entry, requires, index) => {
@@ -48,7 +48,7 @@ async function execute(root, opts, result, logBase) {
     return outcome;
   };
   const tally = await runSelectedSuites(result, runOne);
-  const contractOk = await runOne("contract", { command: result.contract.command, tap: true, bite: false }, [], 0);
+  const contractOk = await runOne("contract", { argv: result.contract.argv, tap: true, bite: false }, [], 0);
   const contractPaths = result.contract.paths;
   const contractWord = contractOk === "pass" ? "PASS" : contractOk === "flaky" ? "FLAKY" : "FAIL";
   process.stdout.write(`   contract group: ${contractWord} — ${contractPaths.length} cross-domain pins\n`);

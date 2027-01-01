@@ -48,7 +48,7 @@
       ],
       "suite": [
         {
-          "command": "node --test \"test/**/*.test.mjs\"",
+          "argv": ["node", "--test", "test/**/*.test.mjs"],
           "tap": true,
           "bite": true,
           "rootGlobs": ["test/**/*.test.mjs"]

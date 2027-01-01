@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { failAt, regexAllowedAfter, scanString, scanRegexBody, skipComment, consumeWord, JS_WS, JS_QUOTES } from "./lexcore.mjs";
+import { failAt, lexRegex, regexAllowedAfter, scanString, scanRegexLiteral, skipComment, consumeWord, JS_WS, JS_QUOTES } from "./lexcore.mjs";
 import { scanTemplate } from "./lex.mjs";
 
 function maskSpan(text, out, from, kind) {
@@ -7,7 +7,7 @@ function maskSpan(text, out, from, kind) {
   let end;
   if (kind === '"' || kind === "'") end = scanString(text, from, kind, (why, idx) => failAt(text, why, idx));
   else if (kind === "`") end = scanTemplate(text, from, (why, idx) => failAt(text, why, idx));
-  else end = scanRegexBody(text, from);
+  else end = scanRegexLiteral(text, from);
   if (end < 0) return from + 1;
   assert(end > from && end <= text.length, `the span that opens at ${from} was masked up to ${end}; maskAt resumes there, and an end at or before ${from} leaves the span's body visible to the assertion scan`);
   for (let k = from; k < end; k++) if (out[k] !== "\n") out[k] = " ";
@@ -47,14 +47,12 @@ function maskQuotedAt(text, i, state, out) {
 function maskRegexAt(text, i, state, out) {
   if (text[i] !== "/") return -1;
   if (!regexAllowedAfter(state.sig, state.word, state.sig2)) return -1;
-  const end = scanRegexBody(text, i);
+  const end = lexRegex(text, i, state);
   if (end < 0) return -1;
-  assert(end > i && end <= text.length, `the regex at ${i} ends at ${end}; maskAt resumes there, so an end at or before ${i} scans the same body again`);
   maskRange(out, i, end);
-  state.sig = "regex";
-  state.sig2 = "";
-  state.word = "";
-  assert(state.word === "" && state.sig === "regex", `after the regex at ${i} the state carries ${JSON.stringify(state.word)}, or the / of the next literal is judged against a word that ended before it`);
+  const masked = out.slice(i, end).join("");
+  assert(masked.length === end - i, `masking the regex at ${i} produced a mask range of ${masked.length} characters for the ${end - i}-character span it covers, and a mask shorter than the regex it hides shifts every block offset after it`);
+  assert(masked.trim() === "", `masking the regex at ${i} left ${JSON.stringify(masked)} visible in the mask, and the assertion scan would read the regex's own text as assertions`);
   return end;
 }
 

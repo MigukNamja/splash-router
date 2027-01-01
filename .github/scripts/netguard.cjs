@@ -48,7 +48,7 @@ function isLoopbackHost(host) {
 }
 
 function connectTarget(args) {
-  assert(Array.isArray(args), `connectTarget reads the arguments of a dial as ${typeof args}, which is not a list — guardSocketConnect hands it Socket.prototype.connect's own rest array, so pass that through unchanged`);
+  assert(Array.isArray(args), `connectTarget reads the arguments of a dial as ${typeof args}, which is not a list — guardSocketConnect hands it the first two positions of the dial, so pass that list through unchanged`);
   const flat = Array.isArray(args[0]) ? args[0] : args;
   assert(Array.isArray(flat), `connectTarget flattened a dial's arguments to ${typeof flat}, which is not a list — a dial carries either a flat list or one nested list, so anything else is an argument shape this guard has not seen`);
   const [first, second] = flat;
@@ -65,10 +65,10 @@ function guardSocketConnect(net) {
   const proto = net.Socket.prototype;
   const socketConnect = proto.connect;
   assert(typeof socketConnect === "function", `the guard replaces Socket.prototype.connect, which is ${typeof socketConnect} and not callable`);
-  proto.connect = function (...args) {
-    const target = connectTarget(args);
+  proto.connect = function (first, second) {
+    const target = connectTarget([first, second]);
     if (target && !target.unix && !isLoopbackHost(target.host)) throw refused("connect", target.host);
-    return socketConnect.apply(this, args);
+    return socketConnect.apply(this, arguments);
   };
   assert(proto.connect !== socketConnect, `Socket.prototype.connect holds ${typeof proto.connect} after the guard replaced the ${typeof socketConnect} it found there; the same function leaves egress open`);
 }
@@ -76,13 +76,12 @@ function guardSocketConnect(net) {
 function guardTlsConnect(tls) {
   const tlsConnect = tls.connect;
   assert(typeof tlsConnect === "function", `the guard replaces tls.connect, which is ${typeof tlsConnect} and not callable`);
-  tls.connect = function (...args) {
-    const [first, second] = args;
+  tls.connect = function (first, second) {
     let host;
     if (typeof first === "number") host = typeof second === "string" ? second : undefined;
     else if (first && typeof first === "object" && !first.socket) host = first.host ?? first.hostname;
     if (!isLoopbackHost(host)) throw refused("tls connect", host);
-    return tlsConnect.apply(this, args);
+    return tlsConnect.apply(this, arguments);
   };
   assert(tls.connect !== tlsConnect, `tls.connect holds ${typeof tls.connect} after the guard replaced the ${typeof tlsConnect} it found there; the same function leaves egress open`);
 }
@@ -97,7 +96,7 @@ function optionsHost(options) {
 }
 
 function requestHost(args) {
-  assert(Array.isArray(args), `requestHost reads the arguments of a request as ${typeof args}, which is not a list — guardHttpModule hands it the request and get methods' own rest array, so pass that through unchanged`);
+  assert(Array.isArray(args), `requestHost reads the arguments of a request as ${typeof args}, which is not a list — guardHttpModule hands it the first two positions of the request and get methods' arguments, so pass that list through unchanged`);
   const [first, second] = args;
   let host;
   try {
@@ -115,10 +114,10 @@ function guardHttpModule(mod, label) {
   for (const method of ["request", "get"]) {
     const original = mod[method];
     assert(typeof original === "function", `the guard replaces ${label}.${method}, which is ${typeof original} and not callable`);
-    mod[method] = function (...args) {
-      const host = requestHost(args);
+    mod[method] = function (first, second) {
+      const host = requestHost([first, second]);
       if (!isLoopbackHost(host)) throw refused(`${label} ${method}`, host);
-      return original.apply(this, args);
+      return original.apply(this, arguments);
     };
     assert(mod[method] !== original, `${label}.${method} holds ${typeof mod[method]} after the guard replaced the ${typeof original} it found there; the same function leaves egress open`);
   }
@@ -128,10 +127,10 @@ function guardFetch() {
   const fetchImpl = globalThis.fetch;
   assert(fetchImpl === undefined || typeof fetchImpl === "function", `the guard replaces globalThis.fetch, which is ${typeof fetchImpl} and neither a function nor an absent one`);
   if (typeof fetchImpl !== "function") return;
-  globalThis.fetch = function (...args) {
-    const url = requestUrl(args[0]);
+  globalThis.fetch = function (input) {
+    const url = requestUrl(input);
     if (url && !isLoopbackHost(url.hostname)) throw refused("fetch", url.hostname);
-    return fetchImpl.apply(this, args);
+    return fetchImpl.apply(this, arguments);
   };
   assert(globalThis.fetch !== fetchImpl, `globalThis.fetch holds ${typeof globalThis.fetch} after the guard replaced the ${typeof fetchImpl} it found there; the same function leaves egress open`);
 }
@@ -153,9 +152,9 @@ function wrapNameFn(obj, key) {
   const original = obj[key];
   assert(typeof key === "string", `the guard reads the resolver off the namespace at ${String(key)}, which is ${typeof key} and not a string key — guardDns and guardDnsNamespace hand it only Object.keys and getOwnPropertyNames entries`);
   if (typeof original !== "function") return;
-  obj[key] = function (name, ...rest) {
+  obj[key] = function (name) {
     if (!isLoopbackHost(name)) throw refused("name resolution", name);
-    return original.call(obj, name, ...rest);
+    return original.apply(obj, arguments);
   };
   assert(obj[key] !== original, `${key} holds ${typeof obj[key]} after the guard replaced the ${typeof original} it found there; the same function leaves egress open`);
 }
@@ -189,7 +188,7 @@ function guardDns(dns) {
 }
 
 function dgramAddress(args) {
-  assert(Array.isArray(args), `dgramAddress reads the arguments of a send as ${typeof args}, which is not a list — guardDgram hands it Socket.prototype.send's own rest array, so pass that through unchanged`);
+  assert(Array.isArray(args), `dgramAddress reads the arguments of a send as ${typeof args}, which is not a list — guardDgram hands it every argument of the send it replaced, so pass that list through unchanged`);
   const rest = [...args];
   if (typeof rest[rest.length - 1] === "function") rest.pop();
   const address = typeof rest[rest.length - 1] === "string" ? rest[rest.length - 1] : undefined;
@@ -200,15 +199,15 @@ function dgramAddress(args) {
 function guardDgram(dgram) {
   const proto = dgram.Socket.prototype;
   const dgramSend = proto.send;
-  proto.send = function (...args) {
-    const address = dgramAddress(args);
+  proto.send = function () {
+    const address = dgramAddress([...arguments]);
     if (address !== undefined && !isLoopbackHost(address)) throw refused("dgram send", address);
-    return dgramSend.apply(this, args);
+    return dgramSend.apply(this, arguments);
   };
   const dgramConnect = proto.connect;
-  proto.connect = function (port, address, ...rest) {
+  proto.connect = function (port, address) {
     if (!isLoopbackHost(address)) throw refused("dgram connect", address);
-    return dgramConnect.call(this, port, address, ...rest);
+    return dgramConnect.apply(this, arguments);
   };
   assert(proto.send !== dgramSend, `Socket.prototype.send holds ${typeof proto.send} after the guard replaced the ${typeof dgramSend} it found there; the same function leaves egress open`);
   assert(proto.connect !== dgramConnect, `Socket.prototype.connect holds ${typeof proto.connect} after the guard replaced the ${typeof dgramConnect} it found there; the same function leaves egress open`);

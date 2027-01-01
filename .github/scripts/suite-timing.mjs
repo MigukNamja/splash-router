@@ -4,6 +4,8 @@ const require = createRequire(import.meta.url);
 const timing = require("./suite-timing.cjs");
 
 export const DEFAULT_TEST_TIMEOUT_MS = timing.DEFAULT_TEST_TIMEOUT_MS;
+export const TEST_TIMEOUT_ENV = timing.TEST_TIMEOUT_ENV;
+export const suiteTestTimeoutMs = timing.suiteTestTimeoutMs;
 export const DEFAULT_PROGRESS_WINDOW_MS = timing.DEFAULT_PROGRESS_WINDOW_MS;
 export const DEFAULT_CEILING_MS = timing.DEFAULT_CEILING_MS;
 export const SOLO_GRACE_MS = timing.SOLO_GRACE_MS;
