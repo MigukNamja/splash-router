@@ -1,0 +1,15 @@
+comments	push	step_comments	the step's tool is missing
+secrets	push	step_secrets	install gitleaks: a checksummed release from https://github.com/gitleaks/gitleaks/releases (or brew install gitleaks)
+assertions	push	step_assertions	install node (the assertion floor's runtime)
+padding	push	step_padding	install node (the padding floor's runtime)
+twins	push	step_twins	install node (the shipped-bytes guards' runtime)
+docscope	push	step_docscope	install node (the inventory gate's runtime)
+zanityledger	push	step_zanityledger	the step's tool is missing
+agentsbudget	push	step_agentsbudget	install node (the AGENTS.md budget gate's runtime)
+ccn	push	step_ccn	install python3 (the census is python3 and its standard library only)
+filelength	push	step_filelength	install python3 (the file census is python3 and its standard library only)
+zanity	push	step_zanity	@hint_zanity
+depgraph	push	step_depgraph	node_modules/.bin/depcruise is absent: install the pinned npm development dependency
+complexity	push	step_complexity	install python3 (the shell graph census)
+suite	push	step_suite	install node (the suite's runtime) and bash 4.2+: brew install bash (macOS ships 3.2 at /bin/bash; the tracer needs BASH_XTRACEFD)
+soft	push	step_soft	install python3 (the advisory shape census)

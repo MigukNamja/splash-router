@@ -1,0 +1,165 @@
+import assert from "node:assert/strict";
+import { MANIFEST, SCOPED_BASELINES, PUSH_SUITE_TRIGGERS, manifestFail, matches, readManifest } from "./manifest.mjs";
+import { touchedPaths } from "./touched.mjs";
+
+function owningDomain(manifest, path) {
+  assert(Array.isArray(manifest?.domains), `every domain is walked to find the one that owns ${JSON.stringify(path)}, and a manifest without a list of rows owns nothing and classifies every path as unclaimed`);
+  assert(manifest.domains.every(({ paths }) => Array.isArray(paths)), `each row's paths are matched against ${JSON.stringify(path)}, and a row that carries no list throws mid-walk and refuses a run over a manifest that only one row got wrong`);
+  let owner = null;
+  for (const domain of manifest.domains) {
+    for (const owned of domain.paths) {
+      if (!matches(owned, path)) continue;
+      if (!owner || owned.length > owner.owned.length) owner = { domain, owned };
+    }
+  }
+  return owner;
+}
+
+export function classify(manifest, path) {
+  assert(Array.isArray(manifest?.globalTriggers), `the triggers are searched before any domain owns ${JSON.stringify(path)}, and a manifest without them classifies a moved gate as a domain row and scopes a run that must run everything`);
+  assert(typeof path === "string" && path.length > 0, `every pattern in the manifest is matched against ${JSON.stringify(path)}, and a path that is not one finds no owner and refuses the run as unclaimed`);
+  const baselineDomains = SCOPED_BASELINES[path];
+  if (baselineDomains && manifest.globalTriggers.includes(path)) return { kind: "baseline", domains: baselineDomains };
+  const trigger = manifest.globalTriggers.find((t) => matches(t, path));
+  if (trigger) return { kind: "global", trigger };
+  const owner = owningDomain(manifest, path);
+  if (owner) return { kind: "domain", domain: owner.domain };
+  const exempt = (manifest.exempt || []).find((e) => matches(e.path, path));
+  if (exempt) return { kind: "exempt", exempt };
+  return { kind: "unclassified" };
+}
+
+
+function classificationBuckets(classifications) {
+  assert(Array.isArray(classifications), `the three buckets are filled by walking ${typeof classifications}, and anything that is not a list reports no exemptions and no unclaimed paths at all`);
+  assert(classifications.every(({ path }) => typeof path === "string" && path.length > 0), `every bucket entry carries the path that moved so the plan can name it, and one without a path lists a blank line the operator cannot act on`);
+  const exemptHits = [];
+  const globalHits = [];
+  const unknown = [];
+  for (const hit of classifications) {
+    if (hit.kind === "unclassified") unknown.push(hit);
+    if (hit.kind === "exempt") {
+      const { because } = hit.exempt;
+      exemptHits.push({ path: hit.path, because });
+    }
+    if (hit.kind === "global") globalHits.push({ path: hit.path, trigger: hit.trigger });
+  }
+  return { exemptHits, globalHits, unknown };
+}
+
+function mapAdd(selected, name, because) {
+  assert(typeof selected?.set === "function" && typeof selected?.has === "function", `the reason a domain was selected is recorded in ${typeof selected}, and anything else throws after the run has already decided to scope it in`);
+  assert(typeof name === "string" && name.length > 0 && typeof because === "string" && because.length > 0, `the plan prints ${JSON.stringify(name)} — ${JSON.stringify(because)}, and a name or a reason that is empty or missing prints a row the operator cannot tell which domain it is`);
+  if (selected.has(name)) return false;
+  selected.set(name, because);
+  return true;
+}
+
+function domainHitsAdd(selected, classifications) {
+  assert(Array.isArray(classifications), `every classified path is walked for the domains it touches, and ${typeof classifications} would select nothing and scope the run out`);
+  assert(classifications.every(({ kind, domain }) => kind !== "domain" || typeof domain?.name === "string"), `a domain hit is selected by the name written on its row, and a hit whose row carries no name selects an undefined row the plan then prints as blank`);
+  for (const hit of classifications) {
+    if (hit.kind === "domain") {
+      const { name } = hit.domain;
+      mapAdd(selected, name, `touched ${hit.path}`);
+    }
+    if (hit.kind === "baseline") {
+      for (const name of hit.domains) mapAdd(selected, name, `pins ${hit.path}`);
+    }
+  }
+}
+
+function touchedIn(paths, pattern) {
+  assert(Array.isArray(paths), `every touched path is matched against ${JSON.stringify(pattern)}, and ${typeof paths} would match nothing and pull in no consumer of a contract that moved`);
+  assert(typeof pattern === "string" && pattern.length > 0, `the pattern is matched against the whole diff, and an empty one matches no path, so the domains downstream of it never rerun`);
+  return paths.some((path) => matches(pattern, path));
+}
+
+function contractConsumers(contracts, name, paths, selected) {
+  assert(typeof name === "string" && name.length > 0, `the consumers are recorded as consumers of ${JSON.stringify(name)}, and a name that is not a row of the manifest selects a domain no operator can find in the plan`);
+  assert(contracts === undefined || Array.isArray(contracts), `the contracts of ${JSON.stringify(name)} are walked, and anything that is not a list is walked one character at a time, each of which matches no path`);
+  let grew = false;
+  for (const contract of contracts || []) {
+    if (!touchedIn(paths, contract.path)) continue;
+    for (const consumer of contract.consumers || []) {
+      if (mapAdd(selected, consumer, `consumer of ${name} — contract ${contract.path} moved`)) grew = true;
+    }
+  }
+  return grew;
+}
+
+function renderInputConsumers(inputs, name, paths, selected) {
+  assert(typeof name === "string" && name.length > 0, `the consumers are recorded as those that ship ${JSON.stringify(name)}, and a name that is not one says the plan shipped a domain it never planned`);
+  assert(inputs === undefined || inputs.every(({ path }) => typeof path === "string" && path.length > 0), `each rendered input of ${JSON.stringify(name)} is matched by the path it renders, and one without a path matches nothing and leaves its consumers out of the run`);
+  let grew = false;
+  for (const input of inputs || []) {
+    if (!touchedIn(paths, input.path)) continue;
+    for (const consumer of input.rerun || ["host"]) {
+      if (mapAdd(selected, consumer, `ships ${name} — rendered source ${input.path} moved`)) grew = true;
+    }
+  }
+  return grew;
+}
+
+function domainConsumers(manifest, name, paths, selected) {
+  assert(typeof name === "string" && name.length > 0, `the row is looked up by ${JSON.stringify(name)} for the contracts and rendered inputs whose consumers must rerun, and a name that is not text finds no row at all`);
+  assert(manifest.domains.some(({ name: known }) => known === name), `every domain the plan selected is a row of ${MANIFEST}, and a name that is not one is looked up as undefined and the run crashes on the row it tried to read`);
+  const domain = manifest.domains.find((d) => d.name === name);
+  const fromContracts = contractConsumers(domain.contracts, name, paths, selected);
+  const fromInputs = renderInputConsumers(domain.renderInputs, name, paths, selected);
+  return fromContracts || fromInputs;
+}
+
+function consumerClosure(manifest, selected, paths) {
+  assert(typeof selected?.keys === "function", `the closure walks ${typeof selected} and copies its keys before it grows it, and anything else stops the walk before the first consumer is added`);
+  assert(Array.isArray(paths), `the whole diff is matched against every contract and rendered input of every domain the closure reaches, and a partial list stops the closure short`);
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const name of [...selected.keys()]) {
+      if (domainConsumers(manifest, name, paths, selected)) grew = true;
+    }
+  }
+}
+
+export function select(manifest, paths, deleted = new Set()) {
+  assert(Array.isArray(paths), `every path in the diff is classified before anything is selected, and ${typeof paths} classifies as nothing and scopes the run out`);
+  assert(deleted instanceof Set, `the set of paths the change deleted is passed in from git's own name-status, and a ${typeof deleted} reports no deletion, so a path the tree no longer holds would refuse the run as unowned`);
+  assert(manifest.domains.every(({ name }) => typeof name === "string" && name.length > 0), `every row of ${MANIFEST} is selected by name when a global trigger moves the verification surface, and one without a name selects a blank row`);
+  const selected = new Map();
+  const classifications = paths.map((path) => ({ path, deleted: deleted.has(path), ...classify(manifest, path) }));
+  const { exemptHits, globalHits, unknown } = classificationBuckets(classifications);
+  const standing = unknown.filter(({ deleted: gone }) => !gone);
+  if (standing.length > 0) {
+    manifestFail(`no domain owns ${standing.map(({ path }) => path).join(", ")} — add a row to ${MANIFEST} (or an exempt entry with its reason) before scoping can be trusted`);
+  }
+  const vanished = unknown.filter(({ deleted: gone }) => gone).map(({ path }) => ({ path, trigger: "deleted, and no row names its owner" }));
+  const surface = [...globalHits, ...vanished];
+  if (surface.length > 0) {
+    for (const domain of manifest.domains) selected.set(domain.name, `the verification surface moved (${surface[0].path})`);
+    return { selected, exemptHits, globalHits: surface };
+  }
+  domainHitsAdd(selected, classifications);
+  consumerClosure(manifest, selected, paths);
+  return { selected, exemptHits, globalHits };
+}
+
+export function pushGateAnswer(root, opts) {
+  assert(root?.length > 0, `the manifest and the diff are read in ${JSON.stringify(root)}, the tree the gate is judging, and an empty root answers for the directory the hook runs in`);
+  assert(typeof opts?.base === "string" && opts.base.length > 0, `the gate asks what moved against ${JSON.stringify(opts.base)}, and a base that is not a ref reads as no path at all and answers scoped for a diff it never took`);
+  const manifest = readManifest(root);
+  const touched = touchedPaths(root, opts.base);
+  const classifications = touched.paths.map((path) => ({ path, deleted: touched.deleted.has(path), ...classify(manifest, path) }));
+  const unowned = classifications.filter((hit) => hit.kind === "unclassified");
+  const standing = unowned.filter(({ deleted: gone }) => !gone);
+  if (standing.length > 0) {
+    manifestFail(`no domain owns ${standing.map(({ path }) => path).join(", ")} — the push gate runs the whole tree when the planner cannot answer`);
+  }
+  const vanished = unowned.find(({ deleted: gone }) => gone);
+  if (vanished) return { answer: "all", because: `the tree no longer holds ${vanished.path} and no row names its owner` };
+  const global = classifications.find((hit) => hit.kind === "global");
+  if (global) return { answer: "all", because: `a global trigger moved (${global.trigger})` };
+  const harness = touched.paths.find((path) => PUSH_SUITE_TRIGGERS.some((t) => matches(t, path)));
+  if (harness) return { answer: "all", because: `the suite's own guard moved (${harness})` };
+  return { answer: "scoped", because: "no global trigger and no harness path is touched" };
+}

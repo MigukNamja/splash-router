@@ -1,0 +1,44 @@
+{
+  "rules": {
+    "A1_cycles": [],
+    "A3_depth": {
+      "35B": {
+        "loc": 25
+      },
+      "M5n": {
+        "loc": 17
+      },
+      "daemon-integration": {
+        "loc_per_fn": 69
+      },
+      "run-dev-tests": {
+        "loc": 16
+      },
+      "splash-agent": {
+        "loc": 39
+      },
+      "splashd": {
+        "loc": 19
+      },
+      "splashd-commands": {
+        "loc_per_fn": 18
+      },
+      "splashd-common": {
+        "loc_per_fn": 8
+      },
+      "splashd-restart": {
+        "loc_per_fn": 15
+      },
+      "splashd-smoke": {
+        "loc_per_fn": 16
+      },
+      "tierA-hardening": {
+        "loc": 59
+      },
+      "tierB-hardening": {
+        "loc": 104
+      }
+    },
+    "A4_upward_edges": []
+  }
+}

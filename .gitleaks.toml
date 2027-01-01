@@ -1,0 +1,8 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "deliberate dummy token in the gitleaks negative-control test"
+paths = ['''^test/gates/secrets\.test\.mjs$''']
+regexes = ['''ghp_0123456789abcdef''']
+condition = "AND"

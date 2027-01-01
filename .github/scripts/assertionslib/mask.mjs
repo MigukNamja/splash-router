@@ -1,0 +1,97 @@
+import assert from "node:assert/strict";
+import { failAt, regexAllowedAfter, scanString, scanRegexBody, skipComment, consumeWord, JS_WS, JS_QUOTES } from "./lexcore.mjs";
+import { scanTemplate } from "./lex.mjs";
+
+function maskSpan(text, out, from, kind) {
+  assert(text[from] === kind, `maskSpan masks the span that ${JSON.stringify(kind)} opens at ${from}; the caller passes the character it matched at that offset, and scanning for any other delimiter reads past the span`);
+  let end;
+  if (kind === '"' || kind === "'") end = scanString(text, from, kind, (why, idx) => failAt(text, why, idx));
+  else if (kind === "`") end = scanTemplate(text, from, (why, idx) => failAt(text, why, idx));
+  else end = scanRegexBody(text, from);
+  if (end < 0) return from + 1;
+  assert(end > from && end <= text.length, `the span that opens at ${from} was masked up to ${end}; maskAt resumes there, and an end at or before ${from} leaves the span's body visible to the assertion scan`);
+  for (let k = from; k < end; k++) if (out[k] !== "\n") out[k] = " ";
+  return end;
+}
+
+const maskRange = (out, from, to) => {
+  assert(Array.isArray(out) && to <= out.length, `maskRange blanks the cells [${from}..${to}) of the mask array, which holds one cell per character; writing past its end appends cells and the mask stops mirroring the text it was built from`);
+  assert(to >= from, `maskRange was asked to blank [${from}..${to}); a range that ends before it begins means the caller's span closed on the wrong offset`);
+  for (let k = from; k < to; k++) if (out[k] !== "\n") out[k] = " ";
+};
+
+function maskCommentAt(text, i, state, out) {
+  if (text[i] !== "/") return -1;
+  if (text[i + 1] !== "/" && text[i + 1] !== "*") return -1;
+  const end = skipComment(text, i, (why, idx) => failAt(text, why, idx));
+  assert(end > i && end <= text.length, `the comment at ${i} ends at ${end}; maskAt resumes there, so an end at or before ${i} spins the walk on the same two characters`);
+  const sig = state.sig;
+  const word = state.word;
+  maskRange(out, i, end);
+  assert(state.sig === sig && state.word === word, `the comment at ${i} is invisible to the tokens around it, so the signature must still read ${JSON.stringify(sig)} after it is masked; a reset here would judge the / of a division that follows an operand — x /*c*/ / 2 — as the start of a regex, and the mask would swallow the code between the two slashes`);
+  return end;
+}
+
+function maskQuotedAt(text, i, state, out) {
+  const c = text[i];
+  if (!JS_QUOTES.has(c)) return -1;
+  const end = maskSpan(text, out, i, c);
+  assert(end > i && end <= text.length, `the ${c} span at ${i} was masked to ${end}; maskAt resumes there, so an end at or before ${i} walks the same quote forever`);
+  assert(text[end - 1] === c, `the ${c} span at ${i} closed on ${JSON.stringify(text[end - 1])}; a span that does not end on its own quote stopped somewhere else and its body stays visible to the assertion scan`);
+  state.sig = c;
+  state.sig2 = "";
+  state.word = "";
+  return end;
+}
+
+function maskRegexAt(text, i, state, out) {
+  if (text[i] !== "/") return -1;
+  if (!regexAllowedAfter(state.sig, state.word, state.sig2)) return -1;
+  const end = scanRegexBody(text, i);
+  if (end < 0) return -1;
+  assert(end > i && end <= text.length, `the regex at ${i} ends at ${end}; maskAt resumes there, so an end at or before ${i} scans the same body again`);
+  maskRange(out, i, end);
+  state.sig = "regex";
+  state.sig2 = "";
+  state.word = "";
+  assert(state.word === "" && state.sig === "regex", `after the regex at ${i} the state carries ${JSON.stringify(state.word)}, or the / of the next literal is judged against a word that ended before it`);
+  return end;
+}
+
+const MASK_STEPS = [maskCommentAt, maskQuotedAt, maskRegexAt, consumeWord];
+
+function maskAt(text, i, state, out) {
+  assert(Number.isInteger(i) && i >= 0 && i < text.length, `maskAt tries every step at one offset and was asked about ${i} in a ${text.length}-character text; each step reads text[${i}]`);
+  for (const step of MASK_STEPS) {
+    const end = step(text, i, state, out);
+    if (end >= 0) {
+      assert(end > i && end <= text.length, `the step that matched at ${i} returned ${end}; maskJs assigns that to its cursor, and a return at or before ${i} never leaves the character that started it`);
+      return end;
+    }
+  }
+  return -1;
+}
+
+export function maskJs(text) {
+  assert(typeof text === "string", `maskJs masks a file's text before the block walk and was handed ${typeof text}; readHeadFile returns the text git show wrote`);
+  const out = text.split("");
+  const state = { sig: "", sig2: "", word: "" };
+  let i = 0;
+  while (i < text.length) {
+    const end = maskAt(text, i, state, out);
+    if (end >= 0) {
+      i = end;
+      continue;
+    }
+    const c = text[i];
+    if (!JS_WS.test(c)) {
+      state.sig2 = state.sig;
+      state.sig = c;
+      state.word = "";
+    }
+    i++;
+  }
+  const masked = out.join("");
+  assert(masked.length === text.length && masked.split("\n").length === text.split("\n").length, `masking a ${text.length}-character, ${text.split("\n").length}-line text produced ${masked.length} characters over ${masked.split("\n").length} lines; scan.mjs reads block offsets and unparsable lines out of the mask, so a mask that is not the same shape reports the wrong place`);
+  return masked;
+}

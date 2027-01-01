@@ -1,5 +1,9 @@
 .scratch/
 tmp/
+var/
+node_modules/
+.sandcastle/
+coverage/
 *.zip
 __pycache__/
 .DS_Store

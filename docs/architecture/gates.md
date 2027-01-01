@@ -1,0 +1,23 @@
+# Gates
+
+The local hooks are the enforcement floor. `.githooks/pre-push` reads `.github/scripts/verifylocallib/steps.tsv` and refuses a push when a required step cannot run or a gate rejects the checked-out `HEAD`.
+
+## Push class
+
+The push class is `comments`, `secrets`, `assertions`, `padding`, `twins`, `docscope`, `zanityledger`, `agentsbudget`, `ccn`, `filelength`, `zanity`, `depgraph`, `complexity`, `suite`, and `soft`.
+
+- `comments` and `secrets` judge the pushed range; secrets also use the scoped gitleaks configuration.
+- `assertions` and `padding` judge added test and assertion lines.
+- `twins` checks shipped copies and rendered artifacts that exist in this repository.
+- `docscope` keeps the Markdown inventory closed and the ADR citation ceiling from growing.
+- `zanityledger` refuses open human-confirmed findings and unverified removals. With no open entries or removals it performs no model probe; when real removal verification needs an unavailable optional model layer, it reports a policy skip rather than a pass.
+- `agentsbudget` measures `AGENTS.md` against its shrink-only cap.
+- `ccn` and `filelength` enforce the whole-tree function and file ceilings.
+- `zanity` runs deterministic production and new-finding checks with the pinned tool.
+- `depgraph` refuses new import cycles; `complexity` checks the shell module graph and its shrink-only baseline.
+- `suite` runs the domain manifest's tests with deadlines, strict log verdicts, and repository-environment scrubbing; any test skip is a refusal.
+- `soft` reports advisory shape findings without refusing a push.
+
+`npm run gate` is the hand-run form of the same push class. `npm run verify` is the broader local mirror. No hosted workflow is required for this floor.
+
+Git's own `--no-verify` option remains an inherited manual escape; it does not make a gate refusal a pass.

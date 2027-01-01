@@ -1,0 +1,18 @@
+{
+  "name": "splash-router",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"test/**/*.test.mjs\"",
+    "verify": "bash .github/scripts/verify-local.sh",
+    "gate": "bash .github/scripts/verify-local.sh --strict --only comments --only secrets --only assertions --only padding --only twins --only docscope --only zanityledger --only agentsbudget --only ccn --only filelength --only zanity --only depgraph --only complexity --only suite --only soft",
+    "ccn": "python3 scanners/src/ccnscan.py .",
+    "complexity": "python3 scanners/src/graphscan.py --gate",
+    "complexity:rebaseline": "python3 scanners/src/graphscan.py --rebaseline"
+  },
+  "devDependencies": {
+    "dependency-cruiser": "18.9.1",
+    "yaml": "2.9.1"
+  }
+}

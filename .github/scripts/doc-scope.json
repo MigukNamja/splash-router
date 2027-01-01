@@ -1,0 +1,12 @@
+{
+  "adrCitations": 0,
+  "paths": [
+    "AGENTS.md",
+    "GLOSSARY.md",
+    "README.md",
+    "comment-gate/README.md",
+    "docs/CUTOVER.md",
+    "docs/README.md",
+    "docs/architecture/gates.md"
+  ]
+}

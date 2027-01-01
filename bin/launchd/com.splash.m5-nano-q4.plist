@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.splash.m5-nano-q4</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/bin/bash</string>
+		<string>@SPLASHD_HOME@/bin/splash-agent.sh</string>
+		<string>m5-nano-q4</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<true/>
+	<key>StandardOutPath</key>
+	<string>@SPLASHD_VAR@/logs/m5-nano-q4.log</string>
+	<key>StandardErrorPath</key>
+	<string>@SPLASHD_VAR@/logs/m5-nano-q4.log</string>
+</dict>
+</plist>

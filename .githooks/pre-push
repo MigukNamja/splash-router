@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+set -u
+
+fail() {
+  printf 'pre-push: push blocked — %s\n' "$1" >&2
+  exit 1
+}
+
+ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || fail "not inside a git worktree"
+HEAD_SHA="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null)" || fail "no HEAD to gate"
+BASE=""
+for candidate in origin/main origin/master; do
+  if git -C "$ROOT" rev-parse --verify --quiet "$candidate" >/dev/null 2>&1; then
+    BASE="$candidate"
+    break
+  fi
+done
+[ -n "$BASE" ] || fail "no remote default branch to gate against (fetch origin first)"
+
+saw_line=0
+pushing_head=0
+sides=()
+while read -r lref lsha rref _rsha; do
+  saw_line=1
+  case "$lsha" in
+    *[1-9a-f]*) ;;
+    *) continue ;;
+  esac
+  case "$rref" in
+    refs/tags/*) continue ;;
+  esac
+  if [ "$lsha" = "$HEAD_SHA" ]; then
+    pushing_head=1
+  else
+    sides+=("$lref")
+  fi
+done
+if [ "$saw_line" -eq 0 ]; then
+  pushing_head=1
+fi
+if [ "${#sides[@]}" -gt 0 ]; then
+  fail "the pushed refs ${sides[*]} are not the checked-out branch (HEAD); check each one out and push it, or push HEAD"
+fi
+[ "$pushing_head" -eq 1 ] || exit 0
+
+AHEAD="$(git -C "$ROOT" rev-list --count "$BASE..HEAD" 2>/dev/null)" || fail "cannot count commits ahead of $BASE"
+[ "$AHEAD" -gt 0 ] || exit 0
+cd "$ROOT" || fail "cannot enter $ROOT"
+
+VERIFY=".github/scripts/verify-local.sh"
+[ -f "$VERIFY" ] || fail "$VERIFY is missing"
+gate_list="$(bash "$VERIFY" --list --class push 2>/dev/null)" || fail "the step registry did not answer"
+GATE_STEPS=()
+while IFS= read -r gate_step; do
+  [ -n "$gate_step" ] && GATE_STEPS+=("$gate_step")
+done <<< "$gate_list"
+[ "${#GATE_STEPS[@]}" -gt 0 ] || fail "the step registry names no push step"
+for floor_step in comments secrets suite; do
+  gate_floor=0
+  for gate_step in "${GATE_STEPS[@]}"; do
+    [ "$gate_step" = "$floor_step" ] && gate_floor=1
+  done
+  [ "$gate_floor" -eq 1 ] || fail "the registry no longer classes $floor_step as a push step"
+done
+
+MERGE_BASE="$(git merge-base "$BASE" HEAD 2>/dev/null)" || MERGE_BASE=""
+[ -n "$MERGE_BASE" ] || MERGE_BASE="$BASE"
+ONLY=()
+for step in "${GATE_STEPS[@]}"; do
+  ONLY+=(--only "$step")
+done
+
+echo "pre-push: gating $BASE..HEAD ($AHEAD commit(s)) — ${GATE_STEPS[*]}" >&2
+if ! VERIFY_BASE="$MERGE_BASE" VERIFY_HEAD=HEAD bash "$VERIFY" --strict "${ONLY[@]}"; then
+  printf 'pre-push: push blocked — one or more required gates refused these commits.\n' >&2
+  printf '  Re-run: VERIFY_BASE=%s VERIFY_HEAD=HEAD bash %s --strict %s\n' "$MERGE_BASE" "$VERIFY" "${ONLY[*]}" >&2
+  exit 1
+fi

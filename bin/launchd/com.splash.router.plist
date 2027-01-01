@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.splash.router</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/bin/bash</string>
+		<string>@SPLASHD_HOME@/bin/splash-agent.sh</string>
+		<string>router</string>
+	</array>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>PORT</key>
+		<string>8010</string>
+		<key>QWEN_PORT</key>
+		<string>8001</string>
+		<key>M5_PORT</key>
+		<string>8005</string>
+	</dict>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<true/>
+	<key>StandardOutPath</key>
+	<string>@SPLASHD_VAR@/logs/router.log</string>
+	<key>StandardErrorPath</key>
+	<string>@SPLASHD_VAR@/logs/router.log</string>
+</dict>
+</plist>
