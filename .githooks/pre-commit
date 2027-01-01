@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -u
+
+ROOT_DIR="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 1
+VERIFY_SH="$ROOT_DIR/.github/scripts/verify-local.sh"
+if [ ! -f "$VERIFY_SH" ]; then
+  echo "zanity-gate: commit blocked — .github/scripts/verify-local.sh is missing." >&2
+  exit 1
+fi
+if ! (cd "$ROOT_DIR" && bash "$VERIFY_SH" --only zanity --staged --strict); then
+  echo "zanity-gate: commit blocked — the staged tree has a refused Zanity finding." >&2
+  exit 1
+fi
+
+[ "${PI_CODING_AGENT+x}" = x ] || exit 0
+
+if ! command -v node >/dev/null 2>&1; then
+  echo "comments-gate: commit blocked — node is required for the staged comment check." >&2
+  exit 1
+fi
+if ! node "$ROOT_DIR/comment-gate/src/nocomments.mjs" check --staged; then
+  exit 1
+fi
+
+GITLEAKS_BIN="$(command -v gitleaks || true)"
+if [ -z "$GITLEAKS_BIN" ] && [ -x "$HOME/.local/bin/gitleaks" ]; then
+  GITLEAKS_BIN="$HOME/.local/bin/gitleaks"
+fi
+if [ -z "$GITLEAKS_BIN" ] || ! "$GITLEAKS_BIN" version >/dev/null 2>&1; then
+  echo "secrets-gate: commit blocked — install gitleaks and put it on PATH." >&2
+  exit 1
+fi
+exec "$GITLEAKS_BIN" git --pre-commit --staged --redact

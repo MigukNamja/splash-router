@@ -1,0 +1,4 @@
+exclude = ["node_modules/", "tmp/", "var/", ".scratch/"]
+
+[paths."**/test/**"]
+disable = ["filesystem-in-test", "network-in-test", "process-in-test"]

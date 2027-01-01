@@ -1,0 +1,17 @@
+splash serve \
+    --served-model-name m5-nano-q4 \
+    --announce-served-name \
+    --model mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp \
+    --model-dir "/Users/davidharris/.cache/huggingface/hub/models--mlx-community--NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp/snapshots/764746fac552478b10594a3bd6989e3b6e26b608" \
+    --host 127.0.0.1 \
+    --port 8005 \
+    --no-webui \
+    --max-memory 64G \
+    --max-context 256K \
+    --idle-release off \
+    --allowed-host localhost \
+    --allowed-host 127.0.0.1 \
+    --allowed-host host.docker.internal \
+    --allowed-host studio-m5.tailf7f547.ts.net \
+    --allowed-host davids-macbook-pro.tailf7f547.ts.net \
+    --allowed-host desktop-vdfo1e7.tailf7f547.ts.net

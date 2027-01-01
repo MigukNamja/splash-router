@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "globalTriggers": [
+    "domains.json",
+    "package.json",
+    "package-lock.json",
+    ".gitleaks.toml",
+    ".complexity-baseline.json",
+    ".complexity-echelons.json",
+    ".functionlength-baseline.json",
+    ".zanity-baseline.json",
+    ".githooks/",
+    ".github/"
+  ],
+  "contractSuites": [
+    {
+      "path": "test/loopdetect.test.mjs",
+      "because": "the loop detector is the router's shared regression contract"
+    }
+  ],
+  "domains": [
+    {
+      "name": "splash-router",
+      "purpose": "the router, launchd control scripts, regression tests, gate wiring and operator documentation",
+      "paths": [
+        "src/",
+        "bin/",
+        "test/",
+        "docs/",
+        "README.md",
+        "AGENTS.md",
+        "GLOSSARY.md",
+        ".github/",
+        ".githooks/",
+        "comment-gate/",
+        "scanners/",
+        "domains.json",
+        "package.json",
+        "package-lock.json",
+        ".gitignore",
+        ".gitleaks.toml",
+        ".complexity-baseline.json",
+        ".complexity-echelons.json",
+        ".functionlength-baseline.json",
+        ".zanity-baseline.json",
+        ".zanity-confirmed.json",
+        "zanity.toml"
+      ],
+      "suite": [
+        {
+          "command": "node --test \"test/**/*.test.mjs\"",
+          "tap": true,
+          "bite": true,
+          "rootGlobs": ["test/**/*.test.mjs"]
+        }
+      ],
+      "requires": [],
+      "contracts": [],
+      "contractlessBecause": "this repository has one service and no separate consumer contract",
+      "renderInputs": []
+    }
+  ]
+}

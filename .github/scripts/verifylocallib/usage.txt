@@ -1,0 +1,39 @@
+usage: bash .github/scripts/verify-local.sh [--only <step>]... [--list] [--class <class>] [--strict] [--all] [--staged]
+
+The push class contains comments, secrets, assertions, padding, twins, docscope,
+zanityledger, agentsbudget, ccn, filelength, zanity, depgraph, complexity, suite,
+and soft. A missing required tool fails under --strict; it is never a pass.
+
+steps:
+  comments     banned comments on lines added by the pushed range
+  secrets      gitleaks over the pushed commits
+  assertions   added test blocks must contain a real assertion
+  padding      added assertions must be capable of failing
+  twins        shipped copies and launchd templates match their sources
+  docscope     Markdown inventory and citation ceilings
+  zanityledger open confirmed findings and verified removals
+  agentsbudget AGENTS.md size against its shrink-only cap
+  ccn          function complexity and length ceilings
+  filelength   whole-file length ceilings
+  zanity       deterministic production and new-finding checks
+  depgraph     new import cycles are refused
+  complexity   shell module graph and echelon baseline
+  suite        the manifest's domain and contract tests
+  soft         advisory new-file and function shape warnings
+
+flags:
+  --list      list registered steps
+  --class     narrow --list to push
+  --strict    fail when a required tool cannot run
+  --all       run every domain suite instead of the touched selection
+  --staged    judge the staged index for steps that support it
+
+env:
+  VERIFY_BASE   base ref (default origin/main)
+  VERIFY_HEAD   head ref (default HEAD)
+  VERIFY_LOG    suite log destination
+  VERIFY_SUITE_BASH  required bash 4.2+ executable for the suite
+  VERIFY_GATE_COPY  auto, on, or off for the complexity worktree copy
+
+This is the local enforcement floor, not a hosted CI system. Run the same
+commands on macOS as well; platform-specific behavior still needs a Mac.

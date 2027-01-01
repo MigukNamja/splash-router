@@ -1,0 +1,16 @@
+{
+  "echelons": {
+    "35B": 0,
+    "M5n": 0,
+    "daemon-integration": 0,
+    "run-dev-tests": 0,
+    "splash-agent": 0,
+    "splashd": 0,
+    "splashd-commands": 0,
+    "splashd-common": 0,
+    "splashd-restart": 0,
+    "splashd-smoke": 0,
+    "tierA-hardening": 0,
+    "tierB-hardening": 0
+  }
+}
