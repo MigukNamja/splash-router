@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { StringDecoder } from "node:string_decoder";
 import { detectStreamLoop } from "./loopdetect.mjs";
+import { budgetBreach, noteBreach } from "./noprogress.mjs";
 
 export function appendTail(ctx, tail, text) {
   assert(ctx?.loopOpts, "appendTail expects loop options");
@@ -20,7 +21,10 @@ function eventData(event) {
 function appendDelta(ctx, entry, key, value) {
   assert(ctx?.loopOpts, "appendDelta expects loop options");
   assert(typeof key === "string", "appendDelta expects a tail key");
-  if (typeof value === "string" && value) entry[key] = appendTail(ctx, entry[key], value);
+  if (typeof value !== "string" || !value) return;
+  entry[key] = appendTail(ctx, entry[key], value);
+  if (key === "contentTail") entry.contentChars += value.length;
+  else if (key === "reasoningTail") entry.thinkingChars += value.length;
 }
 
 function consumeChoice(ctx, entry, choice) {
@@ -29,6 +33,8 @@ function consumeChoice(ctx, entry, choice) {
   const delta = choice.delta || {};
   appendDelta(ctx, entry, "contentTail", delta.content);
   appendDelta(ctx, entry, "reasoningTail", delta.reasoning_content || delta.reasoning || delta.thinking);
+  if (Array.isArray(delta.tool_calls)) entry.toolCalls += delta.tool_calls.length;
+  else if (delta.tool_calls) entry.toolCalls += 1;
   if (choice.message) appendDelta(ctx, entry, "contentTail", choice.message.content);
 }
 
@@ -86,14 +92,39 @@ function clearLoop(entry) {
   entry.loopMisses = 0;
 }
 
+function cancelStream(entry) {
+  assert(entry?.res, "cancelStream expects a stream entry with a response");
+  assert(typeof entry?.name === "string", "cancelStream expects a named stream entry");
+  entry.aborted = true;
+  try { entry.request?.destroy(); }
+  catch (error) { console.error(`[router] could not close upstream request for ${entry.name}: ${error.message}`); }
+  if (!entry.res.destroyed) entry.res.destroy();
+}
+
+function checkNoProgress(ctx, entry, now) {
+  assert(ctx?.noProgress, "checkNoProgress expects no-progress options");
+  assert(entry && typeof entry === "object", "checkNoProgress expects a stream entry");
+  if (!ctx.noProgress.enabled || entry.breached) return;
+  if (entry.thinkingChars > 0 && !entry.thinkingSince) entry.thinkingSince = now;
+  const hit = budgetBreach(entry, ctx.noProgress, now);
+  if (!hit) return;
+  entry.breached = true;
+  noteBreach(ctx.models[entry.name], now);
+  console.warn(`[router] ${entry.name}: thinking-only stream exceeded the no-progress budget (${hit.detail}); cancelling the request so the client can retry`);
+  cancelStream(entry);
+}
+
 function checkLoop(ctx, entry, isSse, now) {
   assert(ctx?.loopOpts, "checkLoop expects loop options");
   assert(entry?.decoder, "checkLoop expects a decoder");
   if (now - entry.lastCheck < ctx.loopCheckMs) return;
   entry.lastCheck = now;
-  const hit = detectTails(ctx, entry, isSse);
-  if (hit) noteLoop(ctx, entry, hit, now);
-  else clearLoop(entry);
+  if (ctx.loopDetect) {
+    const hit = detectTails(ctx, entry, isSse);
+    if (hit) noteLoop(ctx, entry, hit, now);
+    else clearLoop(entry);
+  }
+  checkNoProgress(ctx, entry, now);
 }
 
 export function createStreamEntry(ctx, name, request) {
@@ -104,6 +135,7 @@ export function createStreamEntry(ctx, name, request) {
     res, name, req, body, request: null, aborted: false, failed: false,
     loopSince: null, loopMisses: 0, clearMisses: ctx.loopClearMisses,
     rawTail: "", contentTail: "", reasoningTail: "", pending: "", lastCheck: 0,
+    thinkingChars: 0, contentChars: 0, toolCalls: 0, thinkingSince: 0, breached: false,
     decoder: new StringDecoder("utf8"),
   };
 }

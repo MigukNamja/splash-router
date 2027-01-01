@@ -10,6 +10,9 @@ recovers. It does not change Tailscale or Pi provider configuration.
 
 - `src/router.mjs` — HTTP proxy, recovery coordinator, and heartbeat.
 - `src/loopdetect.mjs` — exact-period and word-n-gram loop detection.
+- `src/telemetry.mjs` — engine `/metrics` polling; pressure and cache-reuse evidence.
+- `src/lineage.mjs` — cross-request output fingerprinting for repeated generations.
+- `src/noprogress.mjs` — thinking-only no-progress budget and breach tracking.
 - `bin/splashd.sh` — launchd control plane (`start`, `stop`, `restart`, `status`, `smoke`).
 - `bin/splash-agent.sh` — launchd entry point for the router and engines.
 - `bin/35B.sh`, `bin/M5n.sh` — local engine launch commands.
@@ -95,7 +98,58 @@ the damage; raise `LOOP_STUCK_MS`, `LOOP_MIN_WORDS`, or
 `LOOP_REPEAT_THRESHOLD` if it ever bites.
 
 `/admin/state` reports `looping`, `health` (the latest readiness/recovery
-status), and `lastAutoRestart` (epoch ms) per model.
+status), `breaches` (no-progress breaches in the window), `evidence` (the
+current telemetry evidence string, or null), and `lastAutoRestart` (epoch ms)
+per model.
+
+## Degenerate-state detection
+
+Loop detection only catches output that repeats inside one stream. Two failure
+modes it cannot see — a session whose generation degenerates into a long
+thinking-only spiral with varied wording, and an engine resuming from a bad
+KV-cache lineage — are covered by three cooperating layers plus a gated
+restart. Each layer is off-switchable and read-only until it decides to act.
+
+### Telemetry monitor
+
+`src/telemetry.mjs` polls each engine's `GET /metrics` every `METRICS_MS`
+(default 5000; `METRICS=0` disables) and logs the transitions that matter:
+`splash_memory_pressure` level changes, increases in
+`splash_cache_reuse_ends_total{reason="kv_without_state"}` (a cache resume that
+landed without any matching state), state-eviction bursts (rate-limited), and
+`splash_disk_writes_gated`. A counter decrease is treated as an engine restart
+and re-baselines the totals. The monitor never mutates engine state; it
+supplies the evidence the gated restart requires.
+
+### Lineage fingerprinting
+
+`src/lineage.mjs` fingerprints each completed response. When a later response
+on the same model is a near-duplicate of the previous one — token n-gram
+Jaccard at or above `LINEAGE_JACCARD` (default 0.98) over at least
+`LINEAGE_MIN_WORDS` (default 300) words — but arrived on a *different* request
+body, that is a strike. An identical request body with an identical response is
+a client retry and is not a strike. Strikes expire after `LINEAGE_WINDOW_MS`
+(default 120000); `LINEAGE=0` disables the layer.
+
+### No-progress budget
+
+`src/noprogress.mjs` watches live streams that produce only reasoning, no
+visible content, and no tool calls. A stream that reaches `NOPROGRESS_CHARS`
+(default 32000, roughly 8k tokens) of thinking, or stays thinking-only for
+`NOPROGRESS_MS` (default 180000), is a breach: the router cancels that one
+request so the client can retry, and records the breach. A breach never
+restarts the engine on its own. `NOPROGRESS=0` disables the layer.
+
+### Gated restart
+
+A sweep force-restarts a model only when a trigger fires *and* the telemetry
+monitor has evidence. The triggers are `LINEAGE_STRIKES` (default 2) strikes
+within the window, or `NOPROGRESS_BREACHES` (default 2) breaches within
+`NOPROGRESS_WINDOW_MS` (default 300000). The evidence is a memory pressure of
+`warning` or `critical`, or any `kv_without_state` resume on the current engine
+instance. Without evidence the trigger is logged as held, not chased; the normal
+`RESTART_COOLDOWN_MS` still applies. Every restart logs the trigger and the
+evidence that produced it.
 
 ## Recovery and heartbeat
 

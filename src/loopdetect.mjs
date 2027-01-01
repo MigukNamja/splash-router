@@ -60,11 +60,18 @@ function uniqueNgramCount(words, indices, size) {
   return unique;
 }
 
+export function wordList(text) {
+  assert(typeof text === "string", `wordList expects response text, received ${typeof text}`);
+  const words = String(text).toLowerCase().match(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)?/gu) || [];
+  assert(Array.isArray(words), `wordList returns a word list, received ${words.length} words`);
+  return words;
+}
+
 export function detectRepetition(text, opts = {}) {
   assert(typeof text === "string", "detectRepetition expects response text");
   assert(typeof opts === "object", "detectRepetition expects an options object");
   const { minWords, ngram, minRepeatedFraction } = { ...LOOP_DEFAULTS, ...opts };
-  const words = String(text).toLowerCase().match(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)?/gu) || [];
+  const words = wordList(text);
   const size = Math.max(1, Math.floor(ngram));
   if (words.length < minWords || words.length < size * 2) return null;
   const total = words.length - size + 1;
