@@ -10,5 +10,10 @@ model = "drex-max-v1-affine-q4"
 concurrency = 1
 max_request_bytes = 250000
 
-[paths."**/test/**"]
+# Integration suites exercise behaviour that is the real file system, a real
+# network listener, or a spawned program; unit tests under test/ keep every rule.
+[paths."test/gates/**"]
+disable = ["filesystem-in-test", "network-in-test", "process-in-test"]
+
+[paths."test/integration/**"]
 disable = ["filesystem-in-test", "network-in-test", "process-in-test"]
