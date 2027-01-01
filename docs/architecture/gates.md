@@ -13,7 +13,7 @@ The push class is `comments`, `secrets`, `assertions`, `padding`, `twins`, `docs
 - `zanityledger` refuses open human-confirmed findings and unverified removals. With no open entries or removals it performs no model probe; when real removal verification needs an unavailable optional model layer, it reports a policy skip rather than a pass.
 - `agentsbudget` measures `AGENTS.md` against its shrink-only cap.
 - `ccn` and `filelength` enforce the whole-tree function and file ceilings.
-- `zanity` runs deterministic production and new-finding checks with the pinned tool.
+- `zanity` runs the pinned tool's deterministic production check and refuses every error and warning: this repo baselines no finding, so its warning tolerance is zero. The new-finding check and the shrink-only ratchet keep `.zanity-baseline.json` empty.
 - `depgraph` refuses new import cycles; `complexity` checks the shell module graph and its shrink-only baseline.
 - `suite` runs the domain manifest's tests with deadlines, strict log verdicts, and repository-environment scrubbing; any test skip is a refusal.
 - `soft` reports advisory shape findings without refusing a push.

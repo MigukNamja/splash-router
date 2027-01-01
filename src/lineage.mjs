@@ -22,7 +22,11 @@ export function ngramSet(words, size) {
   assert(Array.isArray(words), `ngramSet expects a word list, received ${words?.length} words`);
   assert(Number.isInteger(size) && size > 0, `ngramSet expects a positive integer size, received ${size}`);
   const set = new Set();
-  for (let i = 0; i + size <= words.length; i++) set.add(words.slice(i, i + size).join(" "));
+  const window = new Array(size);
+  for (let i = 0; i + size <= words.length; i++) {
+    for (let j = 0; j < size; j++) window[j] = words[i + j];
+    set.add(window.join(" "));
+  }
   return set;
 }
 
