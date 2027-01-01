@@ -20,4 +20,8 @@ The push class is `comments`, `secrets`, `assertions`, `padding`, `twins`, `docs
 
 `npm run gate` is the hand-run form of the same push class. `npm run verify` is the broader local mirror. No hosted workflow is required for this floor.
 
+## Hosted mirror
+
+`.github/workflows/secrets.yml` mirrors the local `secrets` step on GitHub Actions: it installs the same checksum-pinned gitleaks release and runs `gitleaks git --redact` over the pushed range with this repository's `.gitleaks.toml`. It exists so pushes made without the local hooks are still judged for secrets. The local floor above is unchanged. The `gitleaks` check is required on `main` by a classic branch protection rule (`enforce_admins` enabled, no bypass, no review requirement); required checks gate pull-request merges, so direct pushes remain governed by the local floor.
+
 Git's own `--no-verify` option remains an inherited manual escape; it does not make a gate refusal a pass.
