@@ -4,5 +4,11 @@ exclude = ["node_modules/", "tmp/", "var/", ".scratch/"]
 url = "http://127.0.0.1:8080"
 model = "google/embeddinggemma-2"
 
+[infer]
+url = "http://127.0.0.1:8009"
+model = "drex-max-v1-affine-q4"
+concurrency = 1
+max_request_bytes = 250000
+
 [paths."**/test/**"]
 disable = ["filesystem-in-test", "network-in-test", "process-in-test"]
