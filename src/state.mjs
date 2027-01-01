@@ -104,7 +104,7 @@ export function view(ctx) {
       queued: model.queue.length,
       looping: [...model.active].some(entry => entry.loopSince),
       breaches: model.breaches.length,
-      evidence: telemetryEvidence(telemetry?.models?.get(name)),
+      evidence: telemetryEvidence(telemetry?.models?.get(name), Date.now()),
       health: model.recovery?.status || (model.state === "ready" ? "ready" : "restarting"),
       lastAutoRestart: model.lastAutoRestart || null,
     }];

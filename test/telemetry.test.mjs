@@ -50,14 +50,17 @@ test("applyMetrics reports a kv_without_state increase", () => {
   const events = applyMetrics(state, parseMetrics(bumped), 2000);
   assert.ok(events.some(event => event.includes("kv_without_state +4 (total 7)")));
   assert.equal(state.kvWithoutState, 7);
+  assert.equal(state.kvIncreasedAt, 2000);
 });
 
 test("applyMetrics detects an engine restart by a counter decrease", () => {
   const state = modelTelemetry(createTelemetry(), "qwen4-35b");
   state.kvWithoutState = 9;
+  state.kvIncreasedAt = 2500;
   const events = applyMetrics(state, parseMetrics(SAMPLE), 3000);
   assert.ok(events.some(event => event.includes("reuse counters reset")));
   assert.equal(state.kvWithoutState, 5);
+  assert.equal(state.kvIncreasedAt, 0);
 });
 
 test("applyMetrics rate-limits eviction logging but keeps the total", () => {
@@ -71,10 +74,18 @@ test("applyMetrics rate-limits eviction logging but keeps the total", () => {
   assert.equal(state.evictions, 130);
 });
 
-test("telemetryEvidence requires pressure or an anomalous resume", () => {
-  assert.match(telemetryEvidence({ pressure: "warning", kvWithoutState: 0 }), /memory pressure warning/);
-  assert.match(telemetryEvidence({ pressure: "normal", kvWithoutState: 2 }), /kv_without_state 2/);
-  assert.equal(telemetryEvidence({ pressure: "normal", kvWithoutState: 0 }), null);
-  assert.equal(telemetryEvidence(null), null);
-  assert.equal(telemetryEvidence(undefined), null);
+test("telemetryEvidence requires pressure or a recent kv_without_state increase", () => {
+  const now = 100000;
+  assert.match(telemetryEvidence({ pressure: "warning", kvWithoutState: 0, kvIncreasedAt: 0 }, now), /memory pressure warning/);
+  assert.match(telemetryEvidence({ pressure: "normal", kvWithoutState: 2, kvIncreasedAt: now - 1000 }, now), /kv_without_state 2/);
+  assert.equal(telemetryEvidence({ pressure: "normal", kvWithoutState: 0, kvIncreasedAt: 0 }, now), null);
+  assert.equal(telemetryEvidence(null, now), null);
+  assert.equal(telemetryEvidence(undefined, now), null);
+});
+
+test("telemetryEvidence ignores a stale cumulative kv_without_state counter", () => {
+  const now = 500000;
+  assert.equal(telemetryEvidence({ pressure: "normal", kvWithoutState: 50, kvIncreasedAt: now - 300000 }, now), null);
+  assert.equal(telemetryEvidence({ pressure: "normal", kvWithoutState: 50, kvIncreasedAt: 0 }, now), null);
+  assert.match(telemetryEvidence({ pressure: "normal", kvWithoutState: 50, kvIncreasedAt: now - 30000 }, now), /kv_without_state 50/);
 });

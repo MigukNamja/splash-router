@@ -51,7 +51,7 @@ function checkEscalation(ctx, name, model, now) {
   if (now - (model.lastEscalationLog || 0) < 30000) return;
   model.lastEscalationLog = now;
   const telemetry = ctx.telemetry;
-  const evidence = telemetryEvidence(telemetry?.models?.get(name));
+  const evidence = telemetryEvidence(telemetry?.models?.get(name), now);
   if (!evidence) {
     console.warn(`[router] ${name}: ${signal} without engine telemetry evidence; held`);
     return;
