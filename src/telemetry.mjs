@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { probeText } from "./http.mjs";
 
 export const TELEMETRY_DEFAULTS = { ms: 5000 };
+const KV_EVIDENCE_WINDOW_MS = 120000;
 
 const SERIES = /^([A-Za-z_:][A-Za-z0-9_:]*(?:\{[^}]*\})?)\s+([-+0-9.eE]+)\s*$/;
 
@@ -53,7 +54,7 @@ export function modelTelemetry(telemetry, name) {
   assert(typeof name === "string", "modelTelemetry expects a model name");
   if (!telemetry.models.has(name)) {
     telemetry.models.set(name, {
-      pressure: null, kvWithoutState: 0, evictions: 0,
+      pressure: null, kvWithoutState: 0, kvIncreasedAt: 0, evictions: 0,
       gated: false, lastPoll: 0, lastEvictionLog: 0,
     });
   }
@@ -69,13 +70,14 @@ function pressureEvent(state, pressure) {
   return event;
 }
 
-function kvEvent(state, kv) {
+function kvEvent(state, kv, now) {
   assert(state && typeof state === "object", "kvEvent expects telemetry model state");
   assert(kv === null || Number.isFinite(kv), `kvEvent expects a counter value or null, received ${kv}`);
+  assert(Number.isFinite(now), `kvEvent expects a finite timestamp, received ${now}`);
   if (kv === null) return null;
   let event = null;
-  if (kv < state.kvWithoutState) event = `reuse counters reset (engine restart); kv_without_state now ${kv}`;
-  else if (kv > state.kvWithoutState) event = `kv_without_state +${kv - state.kvWithoutState} (total ${kv})`;
+  if (kv < state.kvWithoutState) { event = `reuse counters reset (engine restart); kv_without_state now ${kv}`; state.kvIncreasedAt = 0; }
+  else if (kv > state.kvWithoutState) { event = `kv_without_state +${kv - state.kvWithoutState} (total ${kv})`; state.kvIncreasedAt = now; }
   state.kvWithoutState = kv;
   return event;
 }
@@ -111,7 +113,7 @@ export function applyMetrics(state, series, now) {
   const events = [];
   for (const event of [
     pressureEvent(state, pressureState(series)),
-    kvEvent(state, seriesValue(series, 'splash_cache_reuse_ends_total{reason="kv_without_state"}')),
+    kvEvent(state, seriesValue(series, 'splash_cache_reuse_ends_total{reason="kv_without_state"}'), now),
     evictionEvent(state, seriesValue(series, "splash_state_evictions_total"), now),
     gatedEvent(state, series),
   ]) {
@@ -121,12 +123,13 @@ export function applyMetrics(state, series, now) {
   return events;
 }
 
-export function telemetryEvidence(state) {
+export function telemetryEvidence(state, now) {
   assert(state === undefined || state === null || typeof state === "object", "telemetryEvidence expects model telemetry");
   if (!state) return null;
+  assert(Number.isFinite(now), `telemetryEvidence expects a finite timestamp, received ${now}`);
   let evidence = null;
   if (state.pressure === "warning" || state.pressure === "critical") evidence = `memory pressure ${state.pressure}`;
-  else if (state.kvWithoutState > 0) evidence = `kv_without_state ${state.kvWithoutState}`;
+  else if (state.kvIncreasedAt > 0 && now - state.kvIncreasedAt < KV_EVIDENCE_WINDOW_MS) evidence = `kv_without_state ${state.kvWithoutState}`;
   assert(evidence === null || typeof evidence === "string", "telemetryEvidence returns a string or null");
   return evidence;
 }

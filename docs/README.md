@@ -146,8 +146,9 @@ A sweep force-restarts a model only when a trigger fires *and* the telemetry
 monitor has evidence. The triggers are `LINEAGE_STRIKES` (default 2) strikes
 within the window, or `NOPROGRESS_BREACHES` (default 2) breaches within
 `NOPROGRESS_WINDOW_MS` (default 300000). The evidence is a memory pressure of
-`warning` or `critical`, or any `kv_without_state` resume on the current engine
-instance. Without evidence the trigger is logged as held, not chased; the normal
+`warning` or `critical`, or a `kv_without_state` resume recorded within the last
+120000ms — the counter is cumulative, so only a recent increase qualifies, not a
+stale total. Without evidence the trigger is logged as held, not chased; the normal
 `RESTART_COOLDOWN_MS` still applies. Every restart logs the trigger and the
 evidence that produced it.
 

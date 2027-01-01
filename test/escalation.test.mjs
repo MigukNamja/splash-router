@@ -131,6 +131,21 @@ test("escalates to a restart on lineage strikes with telemetry evidence", async 
   }
 });
 
+test("escalates to a restart on a recent kv_without_state increase", async () => {
+  const api = await spawnRouter({}, { pressure: "normal", kvWithoutState: 5 });
+  try {
+    for (let i = 0; i < 3; i++) {
+      const text = await (await completion(api, `question ${i}`)).text().catch(() => "");
+      assert.ok(text.includes("[DONE]"), "parrot responses are not cancelled");
+    }
+    const calls = await waitFor(() => api.calls(), 8000, "an escalation kickstart with kv_without_state evidence");
+    assert.match(calls, /kickstart -k/);
+    assert.match(api.log(), /near-duplicate outputs x2 with engine telemetry evidence \(kv_without_state 5/);
+  } finally {
+    await api.kill();
+  }
+});
+
 test("holds escalation when engine telemetry shows no evidence", async () => {
   const api = await spawnRouter({}, { pressure: "normal", kvWithoutState: 0 });
   try {
