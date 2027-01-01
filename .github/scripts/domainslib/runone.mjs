@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 import { join } from "node:path";
 import { startSuiteHeartbeat } from "../suite-heartbeat.mjs";
-import { renderSuiteCommand } from "../suite-guard.mjs";
+import { renderSuiteArgv } from "../suite-guard.mjs";
 import { superviseSuiteChild } from "./child.mjs";
 import { hostPrint } from "./hostprint.mjs";
 import { openSuiteLog } from "./suitelog.mjs";
@@ -86,17 +86,20 @@ export function verdictReason(root, logPath, entry) {
   return tokens.length === 1 ? tokens[0] : null;
 }
 
+export function assertRunnableArgv(argv, label) {
+  assert(Array.isArray(argv), `${label} carries ${JSON.stringify(argv)} as its argv, and a row whose argv is not a list passes or fails a suite the log cannot identify`);
+  assert(argv.length > 0 && argv.every((a) => typeof a === "string" && a !== ""), `${label} carries ${JSON.stringify(argv)} as its argv; an empty argv or a blank argument runs node with no test, so the domain would be reported as passing without running anything`);
+}
+
 export async function runCommand(root, domain, logBase) {
   const { name, entry, index } = domain;
-  assert(
-    typeof entry.command === "string" && entry.command !== "",
-    `the manifest row for ${name} carries ${JSON.stringify(entry.command)}; bash -c with an empty command exits 0, so the domain would be reported as passing without running anything`,
-  );
+  assert(typeof root === "string" && root !== "", `the child runs and its log is written under ${JSON.stringify(root)}, and a blank root spawns the domain in the caller's own directory and writes its TAP where nobody looks`);
+  assertRunnableArgv(entry.argv, `the manifest row for ${name}`);
   assert(
     Number.isInteger(index) && index >= 0,
     `the log for entry ${index} of ${name} is numbered from its place in the manifest; a negative or fractional index would put two domains' logs on the same name`,
   );
-  const command = renderSuiteCommand(entry.command);
+  const argv = renderSuiteArgv(entry.argv);
   const logPath = `${logBase}.${safeName(name)}-${index}.log`;
   const timeoutSecs = domainTimeoutSecs();
   const drainSecs = domainDrainSecs();
@@ -107,7 +110,7 @@ export async function runCommand(root, domain, logBase) {
     logPath,
     [
       `# domain: ${name} (entry ${index})`,
-      `# command: ${command}`,
+      `# argv: ${argv.join(" ")}`,
       `# deadline: ${timeoutSecs}s (VERIFY_DOMAIN_TIMEOUT_SECS), drain: ${drainSecs}s (VERIFY_DOMAIN_DRAIN_SECS)`,
       `# progress: hung after ${progressWindowSecs}s with no output and no CPU (CEZAR_DOMAIN_PROGRESS_WINDOW_SECS), hard ceiling ${ceilingSecs}s (CEZAR_DOMAIN_HARD_CEILING_SECS)`,
       `# started: ${new Date(startedAt).toISOString()}`,
@@ -121,8 +124,8 @@ export async function runCommand(root, domain, logBase) {
       `domains: ${name} progressing — ${elapsed}s elapsed, ${pending} B captured since the previous line`,
     composeQuiet: (elapsed, quiet) => `domains: ${name} still running — ${elapsed}s elapsed, no output for ${quiet}s`,
   });
-  const result = await superviseSuiteChild({ root, command, tap: entry.tap, cap, heartbeat, timeoutSecs, drainSecs, startedAt, progressWindowSecs, ceilingSecs });
-  if (entry.tap && logBase) appendFileSync(logBase, `# ${name}: ${command}\n${cap.body.join("")}\n`);
+  const result = await superviseSuiteChild({ root, argv, tap: entry.tap, cap, heartbeat, timeoutSecs, drainSecs, startedAt, progressWindowSecs, ceilingSecs });
+  if (entry.tap && logBase) appendFileSync(logBase, `# ${name}: ${argv.join(" ")}\n${cap.body.join("")}\n`);
   return result;
 }
 

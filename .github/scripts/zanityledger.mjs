@@ -220,18 +220,18 @@ async function modelRun(root, env, log, scope) {
   return out;
 }
 
-const where = (e) => {
-  assert(typeof e.rule === "string", `where names the rule of a confirmed finding in a push refusal, and this entry carries ${typeof e.rule}`);
-  assert(typeof e.path === "string", `where names the file of a confirmed finding in a push refusal, and this entry carries ${typeof e.path}`);
+const locationText = (e) => {
+  assert(typeof e.rule === "string", `locationText names the rule of a confirmed finding in a push refusal, and this entry carries ${typeof e.rule}`);
+  assert(typeof e.path === "string", `locationText names the file of a confirmed finding in a push refusal, and this entry carries ${typeof e.path}`);
   const at = `${e.rule} at ${e.path} in ${e.unit_name}`;
-  assert(!at.includes("undefined"), `where built "${at}", which prints a field that is not there into the refusal a human has to act on`);
+  assert(!at.includes("undefined"), `locationText built "${at}", which prints a field that is not there into the refusal a human has to act on`);
   return at;
 };
 
 function judgeRemoval(root, entry, model) {
   assert(typeof entry.rule === "string" && typeof entry.unit_name === "string", `judgeRemoval locates ${JSON.stringify(entry.unit_name)} in ${JSON.stringify(entry.path)} by the rule and the unit a ledger entry carries`);
   assert(Array.isArray(model.findings), `judgeRemoval asks whether the rule still fires using ${typeof model.findings}, which the model re-run collects for exactly that`);
-  const at = where(entry);
+  const at = locationText(entry);
   const found = locateUnit(root, entry.path, entry.unit_name);
   if (found.gone) return null;
   if (found.unlocatable) return `${at} still appears in the file but its declaration could not be located, so the fix cannot be verified`;
@@ -244,7 +244,7 @@ function judgeRemoval(root, entry, model) {
 async function runGate(root, env, log) {
   assert(typeof root === "string" && root !== "", `runGate reads the ledger and the base commit under ${JSON.stringify(root)}, the top level of the repository whose push it decides`);
   const head = readHead(root);
-  const failures = head.map((e) => `open confirmed finding: ${where(e)} — stop the line; it refuses every push until a verified fix is landed from a machine whose model server answers`);
+  const failures = head.map((e) => `open confirmed finding: ${locationText(e)} — stop the line; it refuses every push until a verified fix is landed from a machine whose model server answers`);
   const removals = removedEntries(readBase(root, env), head);
   if (!failures.length && removals.length === 0) return { failures, skipped: [] };
   const model = await modelRun(root, env, log, removalScope(root, removals));

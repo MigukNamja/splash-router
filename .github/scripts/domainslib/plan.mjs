@@ -1,5 +1,5 @@
 import { strict as assert } from "node:assert";
-import { MANIFEST, contractCommand, readManifest } from "./manifest.mjs";
+import { MANIFEST, contractArgv, readManifest } from "./manifest.mjs";
 import { select } from "./select.mjs";
 import { touchedPaths } from "./touched.mjs";
 
@@ -12,12 +12,12 @@ function dedupeExempt(hits) {
   return deduped;
 }
 
-function suiteCommands(domain) {
+function suiteRuns(domain) {
   const { suite } = domain;
   assert(Array.isArray(suite), `domain ${domain.name} suite is ${typeof suite}; fix its manifest entry`);
-  const commands = suite.map((s) => s.command);
-  assert(commands.length === suite.length, `${commands.length} commands for ${suite.length} suite entries of ${domain.name}`);
-  return commands;
+  const runs = suite.map((s) => s.argv);
+  assert(runs.length === suite.length, `${runs.length} argv rows for ${suite.length} suite entries of ${domain.name}`);
+  return runs;
 }
 
 export function plan(root, opts) {
@@ -38,7 +38,7 @@ export function plan(root, opts) {
     skipped: domains.filter((d) => !d.because).map((d) => ({ name: d.domain.name, because: `untouched by ${touched.range}` })),
     exemptHits: dedupeExempt(selection.exemptHits),
     globalHits: selection.globalHits,
-    contract: { command: contractCommand(manifest), paths: manifest.contractSuites.map((s) => s.path) },
+    contract: { argv: contractArgv(manifest), paths: manifest.contractSuites.map((s) => s.path) },
   };
   assert(result.selected.length + result.skipped.length === manifest.domains.length, `${result.selected.length} selected plus ${result.skipped.length} skipped differ from ${manifest.domains.length} domains`);
   return result;
@@ -73,7 +73,7 @@ export function jsonPlan(result) {
     selected: result.selected.map((entry) => ({
       name: entry.domain.name,
       because: entry.because,
-      suite: suiteCommands(entry.domain),
+      suite: suiteRuns(entry.domain),
       requires: entry.domain.requires || [],
     })),
     skipped: result.skipped,

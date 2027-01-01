@@ -1,6 +1,23 @@
 import assert from "node:assert/strict";
-import { isLexSpace, isLexWordChar, pushBlockComment, pushLineComment, regexAllowedAfter } from "./spans.mjs";
-import { JS_BLOCKED_TAIL, JS_REGEX_KEYWORDS, jsWordEnd, scanJsRegexBody } from "./scan-js-token.mjs";
+import { charKind, isLexSpace, isLexWordChar, pushBlockComment, pushLineComment, regexAllowedAfter } from "./spans.mjs";
+import { JS_BLOCKED_TAIL, JS_REGEX_KEYWORDS, scanJsRegexEnd } from "./scan-js-regex.mjs";
+
+export function jsWordEnd(text, i) {
+  assert(typeof text === "string", `the word end was walked in ${typeof text}, not the file text — callers hand it the source the token walk scans`);
+  assert(Number.isInteger(i) && i >= 0 && i <= text.length, `the word was opened at offset ${i} — a word end reads the text from there forward, so the offset must sit inside it`);
+  let j = i;
+  while (j < text.length && isLexWordChar(text[j])) j++;
+  return j;
+}
+
+export function jsTemplate(s, i) {
+  assert(s.text[i] === "`", `the template body was scanned from offset ${i}, which reads ${JSON.stringify(s.text[i])}, not the backtick that opens a template — jsTemplate walks here only from a backtick`);
+  assert(Number.isInteger(i) && i >= 0 && i < s.n, `the template was scanned from offset ${i} of the ${s.n}-unit text — the body walk steps it inside the text`);
+  const j = scanJsTemplateBody(s, i);
+  s.prevSig = "`";
+  s.prevWord = "";
+  return j;
+}
 
 export function scanJsStringBody(s, from, quote) {
   assert(s.text[from] === quote, "from points at the opening quote");
@@ -20,7 +37,7 @@ export function scanJsStringBody(s, from, quote) {
   return s.n;
 }
 
-export function scanJsTemplateBody(s, from) {
+function scanJsTemplateBody(s, from) {
   assert(from >= 0 && from < s.n, `from is ${from}, which is not an index into the ${s.n}-unit scanner text — jsTemplate calls this only where a backtick opens a template`);
   assert(s.text[from] === "`", `s.text[${from}] is ${s.text[from]}, not the backtick that opens the template — jsTemplate walks here only from a backtick`);
   const stack = [];
@@ -28,7 +45,7 @@ export function scanJsTemplateBody(s, from) {
   while (i < s.n) {
     const top = stack[stack.length - 1];
     if (top !== undefined && top.kind === "brace") {
-      i = jsBraceStep(s, stack, i);
+      i = jsFrameStep(s, stack, i);
       continue;
     }
     if (s.text[i] === "`") {
@@ -42,12 +59,12 @@ export function scanJsTemplateBody(s, from) {
       i++;
       continue;
     }
-    i = jsTemplateStep(s, stack, i);
+    i = jsTemplateTextStep(s, stack, i);
   }
   return s.n;
 }
 
-function jsTemplateStep(s, stack, i) {
+function jsTemplateTextStep(s, stack, i) {
   assert(i >= 0 && i < s.n, `i is ${i}, which is not an index into the ${s.n}-unit scanner text — scanJsTemplateBody walks this text and stops at its end`);
   assert(s.text[i] !== "`", `i is ${i}, on the backtick that closes the template, where s.text[${i}] is ${s.text[i]} — scanJsTemplateBody returns at a closing backtick before it steps`);
   const c = s.text[i];
@@ -63,7 +80,7 @@ function jsTemplateStep(s, stack, i) {
   return i + 1;
 }
 
-function jsBraceStep(s, stack, i) {
+function jsFrameStep(s, stack, i) {
   assert(i >= 0 && i < s.n, `i is ${i}, which is not an index into the ${s.n}-unit scanner text — scanJsTemplateBody walks this text and stops at its end`);
   assert(stack.length > 0, `stack.length is ${stack.length}, so no frame is open to close — the walker closed a frame its opener never pushed`);
   const c = s.text[i];
@@ -72,22 +89,23 @@ function jsBraceStep(s, stack, i) {
     return i + 1;
   }
   if (isLexSpace(c)) return i + 1;
-  return jsBraceToken(s, stack, i);
+  return jsFrameToken(s, stack, i);
 }
 
-function jsBraceToken(s, stack, i) {
-  assert(i >= 0 && i < s.n, `i is ${i}, which is not an index into the ${s.n}-unit scanner text — jsBraceStep dispatches it inside the text it walks`);
+function jsFrameToken(s, stack, i) {
+  assert(i >= 0 && i < s.n, `i is ${i}, which is not an index into the ${s.n}-unit scanner text — jsFrameStep dispatches it inside the text it walks`);
   assert(stack.length > 0, `stack.length is ${stack.length}, so no frame is open to close — the walker closed a frame its opener never pushed`);
   const c = s.text[i];
-  if (c === "/") return jsBraceSlash(s, stack, i);
-  if (c === '"' || c === "'") return jsBraceQuote(s, stack, i, c);
-  if (c === "`") return jsBraceTemplate(s, stack, i);
-  if (isLexWordChar(c)) return jsBraceWord(s, stack, i);
-  return jsBracePunct(s, stack, i, c);
+  const kind = charKind(c);
+  if (kind === "slash") return jsFrameSlash(s, stack, i);
+  if (kind === "quote") return jsFrameQuote(s, stack, i, c);
+  if (kind === "tick") return jsFrameTemplate(s, stack, i);
+  if (kind === "word") return jsFrameWord(s, stack, i);
+  return jsFramePunct(s, stack, i, c);
 }
 
-function jsBraceQuote(s, stack, i, quote) {
-  assert(quote === "'" || quote === '"', `the quote character is ${JSON.stringify(quote)}, which opens no string — jsBraceToken dispatches a quote character only where one opens a string`);
+function jsFrameQuote(s, stack, i, quote) {
+  assert(quote === "'" || quote === '"', `the quote character is ${JSON.stringify(quote)}, which opens no string — jsFrameToken dispatches a quote character only where one opens a string`);
   assert(stack.length > 0, `stack.length is ${stack.length}, so no frame is open to close — the walker closed a frame its opener never pushed`);
   const j = scanJsStringBody(s, i, quote);
   const b = stack[stack.length - 1];
@@ -96,15 +114,15 @@ function jsBraceQuote(s, stack, i, quote) {
   return j;
 }
 
-function jsBraceTemplate(s, stack, i) {
-  assert(s.text[i] === "`", `s.text[${i}] is ${JSON.stringify(s.text[i])}, which is no backtick, so no nested template opens at ${i} — jsBraceToken routes a backtick here and nowhere else`);
+function jsFrameTemplate(s, stack, i) {
+  assert(s.text[i] === "`", `s.text[${i}] is ${JSON.stringify(s.text[i])}, which is no backtick, so no nested template opens at ${i} — jsFrameToken routes a backtick here and nowhere else`);
   assert(stack.length > 0, `stack.length is ${stack.length}, so no frame is open to close — the walker closed a frame its opener never pushed`);
   stack.push({ kind: "template", sig: "", word: "", depth: 0 });
   return i + 1;
 }
 
-function jsBraceWord(s, stack, i) {
-  assert(isLexWordChar(s.text[i]), `s.text[${i}] is ${JSON.stringify(s.text[i])}, which is no word character — jsBraceToken dispatches a word only on one`);
+function jsFrameWord(s, stack, i) {
+  assert(isLexWordChar(s.text[i]), `s.text[${i}] is ${JSON.stringify(s.text[i])}, which is no word character — jsFrameToken dispatches a word only on one`);
   assert(stack.length > 0, `stack.length is ${stack.length}, so no frame is open to close — the walker closed a frame its opener never pushed`);
   const b = stack[stack.length - 1];
   const j = jsWordEnd(s.text, i);
@@ -113,8 +131,8 @@ function jsBraceWord(s, stack, i) {
   return j;
 }
 
-function jsBracePunct(s, stack, i, c) {
-  assert(s.text[i] === c, `s.text[${i}] is ${JSON.stringify(s.text[i])}, not the ${JSON.stringify(c)} that routes a character to jsBracePunct — jsBraceToken dispatches on the character it reads`);
+function jsFramePunct(s, stack, i, c) {
+  assert(s.text[i] === c, `s.text[${i}] is ${JSON.stringify(s.text[i])}, not the ${JSON.stringify(c)} that routes a character to jsFramePunct — jsFrameToken dispatches on the character it reads`);
   assert(stack.length > 0, `stack.length is ${stack.length}, so no frame is open to close — the walker closed a frame its opener never pushed`);
   const b = stack[stack.length - 1];
   b.word = "";
@@ -133,23 +151,23 @@ function jsBracePunct(s, stack, i, c) {
   return i + 1;
 }
 
-function jsBraceSlash(s, stack, i) {
-  assert(s.text[i] === "/", `s.text[${i}] is ${JSON.stringify(s.text[i])}, not a slash — jsBraceToken dispatches one only where a comment, a division or a regex opens`);
+function jsFrameSlash(s, stack, i) {
+  assert(s.text[i] === "/", `s.text[${i}] is ${JSON.stringify(s.text[i])}, not a slash — jsFrameToken dispatches one only where a comment, a division or a regex opens`);
   assert(stack.length > 0, `stack.length is ${stack.length}, so no frame is open to close — the walker closed a frame its opener never pushed`);
   const b = stack[stack.length - 1];
   if (s.text[i + 1] === "/") return pushLineComment(s, i);
   if (s.text[i + 1] === "*") return pushBlockComment(s, i);
-  if (regexAllowedAfter(b.sig, b.word, JS_REGEX_KEYWORDS, JS_BLOCKED_TAIL)) return jsBraceRegex(s, stack, i);
+  if (regexAllowedAfter(b.sig, b.word, JS_REGEX_KEYWORDS, JS_BLOCKED_TAIL)) return jsFrameRegex(s, stack, i);
   b.sig = "/";
   b.word = "";
   return i + 1;
 }
 
-function jsBraceRegex(s, stack, i) {
-  assert(s.text[i] === "/", `s.text[${i}] is ${JSON.stringify(s.text[i])}, not a slash — jsBraceSlash dispatches one only where a regex opens`);
+function jsFrameRegex(s, stack, i) {
+  assert(s.text[i] === "/", `s.text[${i}] is ${JSON.stringify(s.text[i])}, not a slash — jsFrameSlash dispatches one only where a regex opens`);
   assert(stack.length > 0, `stack.length is ${stack.length}, so no frame is open to close — the walker closed a frame its opener never pushed`);
   const b = stack[stack.length - 1];
-  const j = scanJsRegexBody(s, i);
+  const j = scanJsRegexEnd(s, i);
   if (j < 0) {
     b.sig = "/";
     b.word = "";

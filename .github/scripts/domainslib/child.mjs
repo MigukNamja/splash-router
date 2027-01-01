@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { isNodeTestCommand } from "../suite-guard.mjs";
+import { isNodeTestArgv } from "../suite-guard.mjs";
 import { withoutRepoLocation } from "../suiteclone.mjs";
 import { assertNoRepoLocation, suiteChildEnv } from "../suite-childenv.mjs";
 import { groupCpuTicks } from "./procsample.mjs";
 import { streamSink } from "./suitelog.mjs";
 
-export function childEnv(tap, command, env = process.env) {
-  assert(typeof command === "string" && command !== "", `isNodeTestCommand reads ${JSON.stringify(command)} to decide whether the suite guards go into NODE_OPTIONS, and a command that is not text decides for every domain as if it needed no guard`);
+export function childEnv(tap, argv, env = process.env) {
+  assert(Array.isArray(argv) && argv.length > 0, `isNodeTestArgv reads ${JSON.stringify(argv)} to decide whether the suite guards go into NODE_OPTIONS, and an argv that is not a non-empty list decides for every domain as if it needed no guard`);
   assert(Object(env) === env, `childEnv composes the domain child's environment by spreading ${JSON.stringify(env)}, and a caller handing it a string fills the child's environment with the characters of that string instead of failing where the mistake was made`);
-  const guards = isNodeTestCommand(command);
+  const guards = isNodeTestArgv(argv);
   const out = suiteChildEnv({
     env: withoutRepoLocation(env),
     nodeOptions: tap || guards ? { reporter: tap ? "tap" : null, guards, stripReporters: tap } : null,
@@ -171,7 +171,7 @@ function wireSuiteChild({ child, sinks, record, at, finish, drainThenFinish }) {
 
 export function superviseSuiteChild({
   root,
-  command,
+  argv,
   tap,
   cap,
   heartbeat,
@@ -188,8 +188,8 @@ export function superviseSuiteChild({
   const state = { settled: false, exceeded: null, killed: false };
   const record = tapLine.bind(null, cap, state);
   return new Promise((done) => {
-    const env = childEnv(tap, command);
-    const child = spawn("bash", ["-c", command], { cwd: root, env, detached: true });
+    const env = childEnv(tap, argv);
+    const child = spawn(argv[0], argv.slice(1), { cwd: root, env, detached: true });
     const killGroup = (signal) => {
       assert(child.pid > 0, `the signal goes to the group -${child.pid} that the detached child was given, and a pid that is not a positive integer negates to something that is not this domain`);
       assert(signal === "SIGTERM" || signal === "SIGKILL", `the ladder signals ${JSON.stringify(signal)}, and a name process.kill does not know throws inside the catch below and the group survives the kill`);

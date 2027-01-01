@@ -7,31 +7,17 @@ import { basename, dirname, isAbsolute, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { FILETRACE_PATH, withFileTrace } from "./suite-telemetry.mjs";
 import { withOwner } from "./suite-owner.mjs";
-import { DEFAULT_TEST_TIMEOUT_MS } from "./suite-timing.mjs";
+import { DEFAULT_TEST_TIMEOUT_MS, TEST_TIMEOUT_ENV, suiteTestTimeoutMs } from "./suite-timing.mjs";
 
-export { DEFAULT_TEST_TIMEOUT_MS };
-
-export const TEST_TIMEOUT_ENV = "SUITE_TEST_TIMEOUT_MS";
+export { DEFAULT_TEST_TIMEOUT_MS, TEST_TIMEOUT_ENV, suiteTestTimeoutMs };
 
 export const NODE_OPTIONS_REPORTER_RE = /--test-reporter(?:-destination)?(?:(?:=|\s+)(?:'[^']*'|"[^"]*"|\S*))?(?![^\s=])/g;
-
-const NODE_TEST_COMMAND_RE = /(?:^|\s)node\s+--test(?=[\s"'])/;
-const NODE_TEST_COMMAND_INSERT_RE = /(?:^|\s)node\s+--test(?=[\s"'])/g;
-const EMBEDDED_DEADLINE_RE = /(?:^|\s)--test-timeout(?:[=\s]|$)/;
-
-export function suiteTestTimeoutMs(env = process.env) {
-  const parsed = Number(env[TEST_TIMEOUT_ENV]);
-  const ms = Number.isInteger(parsed) && parsed > 0 ? parsed : DEFAULT_TEST_TIMEOUT_MS;
-  assert(Number.isInteger(ms), `SUITE_TEST_TIMEOUT_MS=${JSON.stringify(env[TEST_TIMEOUT_ENV])} resolved the deadline to ${ms}; awaitCond budgets its timer with this number and spawnBackstop subtracts its margin from it, and a fractional one reaches node inside --test-timeout, which node refuses with exit 9 and no TAP`);
-  assert(ms > 0, `the deadline resolved to ${ms}ms from SUITE_TEST_TIMEOUT_MS=${JSON.stringify(env[TEST_TIMEOUT_ENV])}; node fails every test the instant it starts under a deadline of zero or less, so the run reports timeouts on files that never ran`);
-  return ms;
-}
 
 export function deadlineFlag(env = process.env) {
   const ms = suiteTestTimeoutMs(env);
   const flag = `--test-timeout=${ms}`;
   assert(/^--test-timeout=\d+$/.test(flag), `the seam renders ${flag} as the run's only deadline and splices that token into the shard argv; node reads what follows --test-timeout= as a bare integer, and any other character in it exits 9 before the first test`);
-  assert(flag.split(/\s+/).length === 1, `the deadline token ${flag} goes into argv as one argument and into a command string that domains hands to bash -c; a token holding whitespace arrives as two, and node reads the remainder as a test path that matches nothing`);
+  assert(flag.split(/\s+/).length === 1, `the deadline token ${flag} goes into the shard argv as one argument; a token holding whitespace arrives as two, and node reads the remainder as a test path that matches nothing`);
   return flag;
 }
 
@@ -90,23 +76,20 @@ export function guardNodeOptions(spec) {
   return out;
 }
 
-export function isNodeTestCommand(command) {
-  const suite = typeof command === "string" && NODE_TEST_COMMAND_RE.test(command);
-  assert(typeof command === "string", `isNodeTestCommand is asked about ${JSON.stringify(command)}; childEnv and the domains manifest walk branch on the answer, and a non-string coerces to text that matches nothing, so a malformed row runs unguarded instead of failing where the seam can see it`);
-  assert(typeof suite === "boolean", `isNodeTestCommand answers ${JSON.stringify(suite)} about ${JSON.stringify(command)}, and every caller branches on it; a pattern that stopped returning a boolean would read a non-suite row as a suite row and hand it the egress guard and a reporter it never asked for`);
+export function isNodeTestArgv(argv) {
+  assert(Array.isArray(argv), `isNodeTestArgv is asked about ${JSON.stringify(argv)}; childEnv and the domains manifest walk branch on the answer, and a non-array reads as no suite at all, so a malformed row runs unguarded instead of failing where the seam can see it`);
+  const suite = argv[0] === "node" && argv[1] === "--test";
+  assert(typeof suite === "boolean", `isNodeTestArgv answers ${JSON.stringify(suite)} about ${JSON.stringify(argv)}, and every caller branches on it; a pattern that stopped returning a boolean would read a non-suite row as a suite row and hand it the egress guard and a reporter it never asked for`);
   return suite;
 }
 
-export function renderSuiteCommand(command, env = process.env) {
-  if (!isNodeTestCommand(command)) return command;
-  if (EMBEDDED_DEADLINE_RE.test(command)) {
-    throw new Error(`suite-guard: the command already carries a deadline, the seam owns --test-timeout: ${command}`);
-  }
-  const rendered = command.replace(NODE_TEST_COMMAND_INSERT_RE, (matched) => `${matched} ${deadlineFlag(env)}`);
-  const deadlines = rendered.match(/--test-timeout=/g) ?? [];
-  const tests = rendered.match(/(?:^|\s)node\s+--test(?=[\s"'])/g) ?? [];
-  assert(tests.length > 0 && deadlines.length === tests.length, `renderSuiteCommand rendered ${rendered} out of ${command}, carrying ${deadlines.length} deadlines against ${tests.length} node --test invocations; a shard with two deadlines runs under the wrong one and a shard with none falls back to node's default`);
-  assert(rendered !== command, `the seam recognised ${command} as a node --test command and handed it back unchanged, so no deadline reached argv and the run keeps node's default rather than SUITE_TEST_TIMEOUT_MS`);
+export function renderSuiteArgv(argv, env = process.env) {
+  if (!isNodeTestArgv(argv)) return argv;
+  assert(!argv.some((a) => typeof a === "string" && a.startsWith("--test-timeout")), `suite-guard: the argv already carries a deadline, the seam owns --test-timeout: ${JSON.stringify(argv)}`);
+  const rendered = [argv[0], argv[1], deadlineFlag(env), ...argv.slice(2)];
+  const deadlines = rendered.filter((a) => typeof a === "string" && a.startsWith("--test-timeout")).length;
+  assert(deadlines === 1, `renderSuiteArgv rendered ${JSON.stringify(rendered)} out of ${JSON.stringify(argv)}, carrying ${deadlines} deadlines; a shard with two deadlines runs under the wrong one and a shard with none falls back to node's default`);
+  assert(rendered.length === argv.length + 1, `the seam recognised ${JSON.stringify(argv)} as a node --test argv and handed it back at the same length, so no deadline reached argv and the run keeps node's default rather than SUITE_TEST_TIMEOUT_MS`);
   return rendered;
 }
 

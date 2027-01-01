@@ -1,5 +1,5 @@
 import http from "node:http";
-import { readBody, sendJson } from "./http.mjs";
+import { readBodyText, sendJson } from "./http.mjs";
 
 export const loopDefaults = {
   intervalMs: 100, chunks: 100, content: "REPEAT-ME-LONG-PATTERN-0123456789 ",
@@ -39,7 +39,7 @@ function handleLoopRequest(req, res, model, config) {
     return sendJson(res, 200, { object: "list", data: [{ id: model }] });
   }
   if (url.pathname === "/v1/chat/completions" && req.method === "POST") {
-    readBody(req).then(text => {
+    readBodyText(req).then(text => {
       const body = JSON.parse(text);
       if (!body.stream) {
         return sendJson(res, 200, { model, choices: [{ message: { content: "OK" } }] });

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { isLexWordChar, pushLineComment, pushShebang, regexAllowedAfter, tokenScan } from "./spans.mjs";
+import { isLexWordChar, pushShebang, regexAllowedAfter, tokenScan, wordStartComment } from "./spans.mjs";
 
 const AWK_REGEX_KEYWORDS = new Set([
   "begin", "end", "function", "return", "if", "else", "while", "for", "do",
@@ -25,20 +25,21 @@ function awkToken(s, i) {
   assert(Number.isInteger(i) && i >= 0 && i < s.n, `the token step read at offset ${i} of the ${s.n}-unit text — tokenScan steps the text one index at a time, inside its length`);
   assert(typeof s.prevSig === "string" && typeof s.prevWord === "string", `the token step found the signature ${JSON.stringify(s.prevSig)}, not the previous-significant-token pair — awkSlash reads it to decide whether a slash opens a regex`);
   const c = s.text[i];
-  if (c === "#") return awkHash(s, i);
+  if (c === "#") return awkHashToken(s, i);
   if (c === '"') return awkQuoted(s, i);
   if (c === "/") return awkSlash(s, i);
-  if (isLexWordChar(c)) return awkWord(s, i);
+  if (isLexWordChar(c)) return awkWordToken(s, i);
   s.atWordStart = /[;,{(]/.test(c);
   s.prevWord = "";
   s.prevSig = c;
   return i + 1;
 }
 
-function awkHash(s, i) {
-  assert(s.text[i] === "#", `awkHash was dispatched at offset ${i}, which reads ${JSON.stringify(s.text[i])}, not a "#" — awkToken routes the hash character here only at "#"`);
+function awkHashToken(s, i) {
+  assert(s.text[i] === "#", `awkHashToken was dispatched at offset ${i}, which reads ${JSON.stringify(s.text[i])}, not a "#" — awkToken routes the hash character here only at "#"`);
   assert(typeof s.atWordStart === "boolean", `the comment gate carries atWordStart ${JSON.stringify(s.atWordStart)}, not a flag — an awk "#" is a comment only where a word starts`);
-  if (s.atWordStart) return pushLineComment(s, i);
+  const comment = wordStartComment(s, i, s.atWordStart);
+  if (comment >= 0) return comment;
   s.atWordStart = false;
   s.prevSig = "#";
   return i + 1;
@@ -96,7 +97,7 @@ function scanAwkRegexBody(s, from) {
       j = awkRegexClass(s, j);
       continue;
     }
-    if (s.text[j] === "/") return awkRegexFlagsEnd(s, j);
+    if (s.text[j] === "/") return awkRegexLettersEnd(s, j);
     j++;
   }
   return -1;
@@ -114,7 +115,7 @@ function awkRegexClass(s, j) {
   return j;
 }
 
-function awkRegexFlagsEnd(s, j) {
+function awkRegexLettersEnd(s, j) {
   assert(Number.isInteger(j) && j >= 0 && j < s.n, `the flags were read from offset ${j} of the ${s.n}-unit text — the flag walk steps it inside the text`);
   assert(s.text[j] === "/", `the flags were read at offset ${j}, which reads ${JSON.stringify(s.text[j])}, not the closing slash — scanAwkRegexBody routes a regex here only at the slash that ends the body`);
   j++;
@@ -122,9 +123,9 @@ function awkRegexFlagsEnd(s, j) {
   return j;
 }
 
-function awkWord(s, i) {
-  assert(isLexWordChar(s.text[i]), `the word was opened at offset ${i}, which reads ${JSON.stringify(s.text[i])}, not a word character — awkToken routes a word here only where isLexWordChar matches`);
-  assert(Number.isInteger(i) && i >= 0 && i < s.n, `the word was opened at offset ${i} of the ${s.n}-unit text — the word end walks it inside the text`);
+function awkWordToken(s, i) {
+  assert(isLexWordChar(s.text[i]), `the awk walk opened a word at offset ${i}, which reads ${JSON.stringify(s.text[i])}, not a word character — awkToken routes a word here only where isLexWordChar matches`);
+  assert(typeof s.atWordStart === "boolean", `the awk walk carries atWordStart ${JSON.stringify(s.atWordStart)}, not a flag — the word it records clears the flag, and the next "#" is not judged a comment mid-word`);
   let j = i;
   while (j < s.n && isLexWordChar(s.text[j])) j++;
   s.prevWord = s.text.slice(i, j);

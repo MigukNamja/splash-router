@@ -9,6 +9,15 @@ const DEFAULT_DOMAIN_TIMEOUT_MS = 900000;
 const DEFAULT_DOMAIN_DRAIN_MS = 10000;
 const STALL_NUMERATOR = 5;
 const STALL_DENOMINATOR = 6;
+const TEST_TIMEOUT_ENV = "SUITE_TEST_TIMEOUT_MS";
+
+const suiteTestTimeoutMs = (env = process.env) => {
+  const parsed = Number(env[TEST_TIMEOUT_ENV]);
+  const ms = Number.isInteger(parsed) && parsed > 0 ? parsed : DEFAULT_TEST_TIMEOUT_MS;
+  assert(Number.isInteger(ms) && ms > 0, `the suite deadline resolved to ${ms}ms from ${TEST_TIMEOUT_ENV}=${JSON.stringify(env[TEST_TIMEOUT_ENV])}; the deadline handed to node's --test-timeout is a positive whole number of milliseconds, and awaitCond and spawnBackstop budget their timers with it`);
+  assert(ms === parsed || ms === DEFAULT_TEST_TIMEOUT_MS, `the suite deadline resolved to ${ms}ms, which is neither what ${TEST_TIMEOUT_ENV} set nor the ${DEFAULT_TEST_TIMEOUT_MS}ms default`);
+  return ms;
+};
 
 const stallPointMs = (deadline) => {
   assert(Number.isInteger(deadline) && deadline > 0, `the ${deadline}ms deadline has no stall fraction; the stall threshold works from a positive whole deadline`);
@@ -33,6 +42,8 @@ const toSecs = (ms, knob) => {
 
 module.exports = {
   DEFAULT_TEST_TIMEOUT_MS,
+  TEST_TIMEOUT_ENV,
+  suiteTestTimeoutMs,
   DEFAULT_PROGRESS_WINDOW_MS,
   DEFAULT_CEILING_MS,
   SOLO_GRACE_MS,

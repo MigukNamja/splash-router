@@ -25,7 +25,7 @@ function popComponent(state, v) {
   state.out.push(comp);
 }
 
-function enter(state, v) {
+function enterCursor(state, v) {
   assert(state.adj.has(v), `${v} must be a node of the graph`);
   assert(!state.index.has(v), `${v} must not be visited twice`);
   state.index.set(v, state.index.size);
@@ -35,9 +35,9 @@ function enter(state, v) {
   state.work.push({ v, i: 0 });
 }
 
-function advance(state) {
+function advanceCursor(state) {
   const { index, low, onStack, adj, work } = state;
-  assert(work.length > 0, `advance needs a frame, work has ${work.length}`);
+  assert(work.length > 0, `advanceCursor needs a frame, work has ${work.length}`);
   const frame = work[work.length - 1];
   assert(adj.has(frame.v), `${frame.v} must be a node of the graph`);
   const next = adj.get(frame.v)[frame.i];
@@ -46,7 +46,7 @@ function advance(state) {
     work.pop();
     return;
   }
-  if (!index.has(next)) return enter(state, next);
+  if (!index.has(next)) return enterCursor(state, next);
   frame.i += 1;
   if (onStack.has(next)) low.set(frame.v, Math.min(low.get(frame.v), low.get(next)));
 }
@@ -54,8 +54,8 @@ function advance(state) {
 function visit(state, root, limit) {
   assert(state.adj.has(root), `${root} must be a node of the graph`);
   assert(limit > 0, `limit must be positive, got ${limit}`);
-  enter(state, root);
-  for (let n = 0; n < limit && state.work.length > 0; n++) advance(state);
+  enterCursor(state, root);
+  for (let n = 0; n < limit && state.work.length > 0; n++) advanceCursor(state);
   assert(state.work.length === 0, `visit of ${root} must finish within ${limit} steps`);
 }
 

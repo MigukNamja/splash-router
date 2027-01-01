@@ -3,7 +3,7 @@ const { strict: assert } = require("node:assert");
 const { appendFileSync, readFileSync, readdirSync } = require("node:fs");
 const { join, relative } = require("node:path");
 const { argvShown } = require("./suite-stalldump-argv.cjs");
-const { DEFAULT_TEST_TIMEOUT_MS, stallPointMs } = require("./suite-timing.cjs");
+const { suiteTestTimeoutMs, stallPointMs } = require("./suite-timing.cjs");
 
 const USER_HZ = 100;
 const ARGV_CHARS = 200;
@@ -16,16 +16,8 @@ const NO_RESOURCES = "n/a";
 const NO_CHILDREN = "  (no child processes)";
 const entry = process.argv[1] || "";
 
-const deadlineMs = () => {
-  const raw = Number(process.env.SUITE_TEST_TIMEOUT_MS);
-  const ms = Number.isInteger(raw) && raw > 0 ? raw : DEFAULT_TEST_TIMEOUT_MS;
-  assert(Number.isInteger(ms) && ms > 0, `the suite deadline resolved to ${ms}ms from SUITE_TEST_TIMEOUT_MS=${JSON.stringify(process.env.SUITE_TEST_TIMEOUT_MS)}; the deadline handed to node's --test-timeout is a positive whole number of milliseconds`);
-  assert(ms === raw || ms === DEFAULT_TEST_TIMEOUT_MS, `the suite deadline resolved to ${ms}ms, which is neither what SUITE_TEST_TIMEOUT_MS set nor the ${DEFAULT_TEST_TIMEOUT_MS}ms default`);
-  return ms;
-};
-
 const stallMs = () => {
-  const deadline = deadlineMs();
+  const deadline = suiteTestTimeoutMs();
   const point = stallPointMs(deadline);
   const raw = Number(process.env.SUITE_STALLDUMP_MS);
   const ms = Number.isFinite(raw) && raw > 0 ? raw : point;
@@ -128,7 +120,7 @@ const dump = (file, ms) => {
   assert(typeof file === "string" && file.length > 0, `the stall dump names ${JSON.stringify(file)}; it reports the test file that stopped answering`);
   assert(Number.isFinite(ms) && ms > 0, `the stall dump fired at ${ms}ms; the threshold that fired it is a positive number of milliseconds`);
   const head = [
-    `suite-stalldump: ${file} (pid ${process.pid}) still running after ${Math.round(ms / 1000)}s, deadline ${Math.round(deadlineMs() / 1000)}s`,
+    `suite-stalldump: ${file} (pid ${process.pid}) still running after ${Math.round(ms / 1000)}s, deadline ${Math.round(suiteTestTimeoutMs() / 1000)}s`,
     `suite-stalldump: active resources: ${activeResources()}`,
     "suite-stalldump: process tree:",
   ].join("\n") + "\n";

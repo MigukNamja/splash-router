@@ -1,5 +1,5 @@
 import http from "node:http";
-import { readBody, sendJson } from "./http.mjs";
+import { readBodyText, sendJson } from "./http.mjs";
 
 function handleStubRequest(req, res, model, state) {
   const url = new URL(req.url, "http://localhost");
@@ -8,7 +8,7 @@ function handleStubRequest(req, res, model, state) {
     return sendJson(res, 200, { object: "list", data: [{ id: model }] });
   }
   if (url.pathname === "/v1/chat/completions" && req.method === "POST") {
-    readBody(req).then(text => {
+    readBodyText(req).then(text => {
       const body = JSON.parse(text);
       if (body.stream) {
         res.writeHead(200, { "content-type": "text/event-stream" });

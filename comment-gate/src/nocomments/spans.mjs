@@ -98,6 +98,16 @@ export function isLexWordChar(c) {
   return /[A-Za-z0-9_$]/.test(c);
 }
 
+export function charKind(c) {
+  assert(typeof c === "string", `the kind test read ${typeof c}, not a character — the token walks hand it the code unit the cursor stands on`);
+  assert(c.length <= 1, `the kind test read ${JSON.stringify(c)}, wider than one code unit — a wider string matches no delimiter, and the walk would classify it as punctuation`);
+  if (c === "/") return "slash";
+  if (c === "'" || c === '"') return "quote";
+  if (c === "`") return "tick";
+  if (isLexWordChar(c)) return "word";
+  return "punct";
+}
+
 export function regexAllowedAfter(sig, word, keywords, blockedTail) {
   assert(typeof sig === "string" && typeof word === "string", `the heuristic was consulted with signature ${JSON.stringify(sig)} and word ${JSON.stringify(word)}, not the previous-significant-token pair — the lexers hand it what the token step recorded`);
   assert(keywords instanceof Set && blockedTail instanceof RegExp, `the heuristic was consulted with ${typeof keywords} and ${typeof blockedTail}, not the keyword set and blocked tail — each language carries its own pair`);
@@ -125,6 +135,13 @@ export function pushLineComment(s, i) {
   if (j < 0) j = s.n;
   s.spans.push({ start: i, end: j, line: s.line, kind: "comment" });
   return j;
+}
+
+export function wordStartComment(s, i, opens) {
+  assert(typeof opens === "boolean", `the hash at ${i} was judged with an opens flag of ${typeof opens}, not a boolean — a "#" opens a line comment only where the walk reads a word start`);
+  assert(Number.isInteger(i) && i >= 0 && i < s.n, `the hash at offset ${i} was judged against a text of ${s.n} units — the comment opens inside the text the walk scanned`);
+  if (!opens) return -1;
+  return pushLineComment(s, i);
 }
 
 export function pushBlockComment(s, i) {

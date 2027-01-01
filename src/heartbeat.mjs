@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { probeModel } from "./http.mjs";
-import { beginRecovery, doRestart, kickstart } from "./restart.mjs";
+import { beginRecovery, doRestart, kickstart, landKickstart } from "./restart.mjs";
 
 function hasStuckEntry(ctx, model, now) {
   assert(ctx?.stuckMs > 0, `hasStuckEntry expects a positive stuck threshold, received ${ctx?.stuckMs}`);
@@ -25,10 +25,9 @@ function restartStuckModel(ctx, name, model, now) {
 function onDelayedKickstart(ctx, name, recovery, now, ok) {
   assert(ctx?.models[name], "onDelayedKickstart expects a known model");
   assert(typeof ok === "boolean", "onDelayedKickstart expects a launch result");
-  const model = ctx.models[name];
-  if (model.recovery !== recovery) return;
+  const model = landKickstart(ctx.models[name], recovery, ok);
+  if (model === null) return;
   if (!ok) {
-    recovery.kickstartIssued = false;
     recovery.startedAt = now;
     console.error(`[router] recovery kickstart failed for ${name}; will retry`);
   } else {

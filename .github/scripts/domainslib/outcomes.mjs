@@ -3,9 +3,9 @@ import { copyFileSync, mkdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { requiresState } from "../deps-satisfied.mjs";
 import { failingFiles, flakyVerdictLine, soloBudgetFits, soloRerun, FLAKY_EXIT } from "../suite-solo.mjs";
-import { isNodeTestCommand } from "../suite-guard.mjs";
+import { isNodeTestArgv } from "../suite-guard.mjs";
 import { timeoutDiagnosis } from "./hostprint.mjs";
-import { domainTimeoutSecs, verdictOf, verdictReason } from "./runone.mjs";
+import { assertRunnableArgv, domainTimeoutSecs, verdictOf, verdictReason } from "./runone.mjs";
 
 const say = (line) => {
   assert(typeof line === "string", `the verdict line printed is ${JSON.stringify(line)}; every line this module writes is indented by three spaces for the step's output, and a line that is not text prints "undefined" where a verdict belongs`);
@@ -16,7 +16,7 @@ const say = (line) => {
 function soloEligible({ entry, ran, reason }) {
   assert(typeof reason === "string" || reason === null, `the reclassification is gated on ${JSON.stringify(reason)}, the one word the verdict script answered; anything else is a refusal for a reason this pass must not turn into a flaky pass`);
   assert(typeof entry?.tap === "boolean", `the manifest row carries ${JSON.stringify(entry?.tap)} as its TAP flag, and a row without one is judged on no TAP at all, so its failures can never be re-run`);
-  return reason === "failed-tests" && !ran.exceeded && entry.tap === true && isNodeTestCommand(entry.command);
+  return reason === "failed-tests" && !ran.exceeded && entry.tap === true && isNodeTestArgv(entry.argv);
 }
 
 function soloReclassification({ name, entry, ran, reason }) {
@@ -44,7 +44,7 @@ function soloFlaky({ root, name, entry, ran, reason, logPath }) {
   const rerun = soloReclassification({ name, entry, ran, reason });
   assert(rerun === null || (Array.isArray(rerun.real) && Array.isArray(rerun.flaky)), `the re-run answered ${JSON.stringify(rerun)}; a verdict built from anything but two lists of files would call a domain flaky on no evidence`);
   if (rerun === null || rerun.real.length > 0 || rerun.flaky.length === 0) return false;
-  say(`   FLAKY ${name} — ${entry.command}`);
+  say(`   FLAKY ${name} — ${entry.argv.join(" ")}`);
   say(`   ${flakyVerdictLine(rerun.flaky)}`);
   say(`   log  ${logPath}`);
   return true;
@@ -106,22 +106,24 @@ export function runRequiresGate(at, name, requires, notRun) {
 }
 
 export function runVerdictOutcome(root, name, entry, ran) {
-  assert(typeof entry?.command === "string" && entry.command.length > 0, `every verdict line names ${JSON.stringify(entry?.command)}, and a manifest row without one passes or fails a suite the log cannot identify`);
+  assertRunnableArgv(entry?.argv, "the manifest row every verdict line names");
+  assert(typeof name === "string" && name !== "", `the verdict line is signed ${JSON.stringify(name)}, and a blank name prints a cause the operator cannot tie to a domain`);
   assert(typeof ran?.logPath === "string", `the verdict is computed from ${JSON.stringify(ran?.logPath)}, the file the child wrote its TAP to, and a path that is not text reads as an empty log with no cause to report`);
   const logPath = publishLog(root, ran.logPath);
+  const argvText = entry.argv.join(" ");
   process.stdout.write(`   duration ${name} — ${ran.elapsedSecs}s\n`);
   if (ran.exceeded) {
-    process.stdout.write(`   FAIL ${name} — exceeded ${ran.exceeded.timeoutSecs}s — ${entry.command}\n`);
+    process.stdout.write(`   FAIL ${name} — exceeded ${ran.exceeded.timeoutSecs}s — ${argvText}\n`);
     process.stdout.write(`   log  ${logPath}\n`);
     return "fail";
   }
   const verdict = verdictOf(root, ran.logPath, entry);
   if (ran.status === 0 && (verdict === null || verdict === 0)) {
-    process.stdout.write(`   PASS ${name} — ${entry.command}\n`);
+    process.stdout.write(`   PASS ${name} — ${argvText}\n`);
     return "pass";
   }
   if (soloFlaky({ root, name, entry, ran, reason: verdictReason(root, ran.logPath, entry), logPath })) return "flaky";
-  process.stdout.write(`   FAIL ${name} — ${entry.command} exited ${ran.status}${verdict === null ? "" : ` (verdict ${verdict})`}\n`);
+  process.stdout.write(`   FAIL ${name} — ${argvText} exited ${ran.status}${verdict === null ? "" : ` (verdict ${verdict})`}\n`);
   let logText = "";
   try {
     logText = readFileSync(ran.logPath, "utf8");
