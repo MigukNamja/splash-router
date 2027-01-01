@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { probeModel } from "./http.mjs";
+import { probeModel, replyAborted } from "./http.mjs";
 
 export function sleep(ms) {
   assert(Number.isFinite(ms), `sleep expects a finite delay, received ${ms}`);
@@ -24,16 +24,33 @@ export function kickstart(ctx, name) {
   });
 }
 
-export function abortActive(ctx, model) {
+function abortEntry(entry) {
+  assert(entry && typeof entry === "object", "abortEntry expects a stream entry");
+  assert(entry?.res, "abortEntry expects a stream entry with a response");
+  const { request, res } = entry;
+  entry.aborted = true;
+  if (request) request.destroy();
+  let replied = null;
+  try {
+    replied = replyAborted(res, entry.name, entry.sse);
+  } catch (error) {
+    console.error(`[router] could not reply to the aborted request for ${entry.name}: ${error.message}`);
+  }
+  if (!replied && !res.destroyed && !res.writableEnded) res.destroy();
+  return replied;
+}
+
+export function abortActive(ctx, model, name) {
   assert(ctx?.models, "abortActive expects router state");
   assert(model?.active instanceof Set, "abortActive expects active requests");
-  for (const entry of [...model.active]) {
-    const { request, res } = entry;
-    entry.aborted = true;
-    if (request) request.destroy();
-    res.destroy();
-  }
+  assert(typeof name === "string", "abortActive expects a model name");
+  const replies = [...model.active].map(abortEntry);
   model.active.clear();
+  if (replies.length > 0) {
+    const recovering = replies.filter(replied => replied === "503").length;
+    const frames = replies.filter(replied => replied === "sse").length;
+    console.log(`[router] ${name}: aborted ${replies.length} in-flight request(s) with ${recovering} 503 engine_recovering and ${frames} terminal SSE error frame(s)`);
+  }
 }
 
 export function landKickstart(model, recovery, ok) {
@@ -99,7 +116,7 @@ export function beginRecovery(ctx, name, options = {}) {
     model.recovery = { startedAt: Date.now(), status: "down", kickstartIssued: false, wait: null };
   }
   const recovery = model.recovery;
-  if (abort) abortActive(ctx, model);
+  if (abort) abortActive(ctx, model, name);
   if (shouldKickstart && !recovery.kickstartIssued) issueKickstart(ctx, name, recovery, auto);
   if (!recovery.wait) startReadinessWait(ctx, name, recovery);
   return recovery;
@@ -140,7 +157,7 @@ export async function doRestart(ctx, name, options = {}) {
   if (auto) model.lastAutoRestart = Date.now();
   if (simulate) {
     model.state = "restarting";
-    abortActive(ctx, model);
+    abortActive(ctx, model, name);
     console.log(`[router] forced restart simulated for ${name}`);
     setTimeout(completeSimulatedRestart.bind(null, ctx, name), ctx.restartMs);
     return { ok: true };

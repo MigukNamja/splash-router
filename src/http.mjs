@@ -8,6 +8,35 @@ export function send(res, status, body, headers = {}) {
   res.end(JSON.stringify(body));
 }
 
+function abortedPayload(name) {
+  assert(typeof name === "string", "abortedPayload expects a model name");
+  const message = `${name} is restarting; retry shortly`;
+  assert(message.includes(name), `abortedPayload returns a payload naming ${name}, got "${message}"`);
+  return { error: { code: "engine_recovering", message } };
+}
+
+export function replyAborted(res, name, isSse) {
+  assert(res && typeof res === "object", "replyAborted expects a response object");
+  assert(typeof name === "string", "replyAborted expects a model name");
+  if (res.destroyed || res.writableEnded) return null;
+  try {
+    if (!res.headersSent) {
+      send(res, 503, abortedPayload(name), { "retry-after": "5" });
+      return "503";
+    }
+    const sse = isSse === true || /text\/event-stream/i.test(String(res.getHeader("content-type") || ""));
+    if (sse) {
+      res.on("error", () => {});
+      res.write(`data: ${JSON.stringify(abortedPayload(name))}\n\n`);
+      res.end();
+      return "sse";
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 export function bodyOf(req) {
   assert(typeof req?.on === "function", "bodyOf expects a request stream");
   assert(typeof req?.headers === "object", "bodyOf expects request headers");
