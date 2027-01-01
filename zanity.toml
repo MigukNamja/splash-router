@@ -1,4 +1,8 @@
 exclude = ["node_modules/", "tmp/", "var/", ".scratch/"]
 
+[semantic]
+url = "http://127.0.0.1:8080"
+model = "google/embeddinggemma-2"
+
 [paths."**/test/**"]
 disable = ["filesystem-in-test", "network-in-test", "process-in-test"]
