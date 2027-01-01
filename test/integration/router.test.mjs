@@ -3,12 +3,12 @@ import assert from "node:assert";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { freePort } from "./helpers/net.mjs";
-import { closeStub, makeStub } from "./helpers/stub.mjs";
-import { wait } from "./helpers/wait.mjs";
+import { freePort } from "../helpers/net.mjs";
+import { closeStub, makeStub } from "../helpers/stub.mjs";
+import { wait } from "../helpers/wait.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const ROUTER = path.join(HERE, "..", "src", "router.mjs");
+const ROUTER = path.join(HERE, "..", "..", "src", "router.mjs");
 const KEY = "testkey";
 
 let routerProc;

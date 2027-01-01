@@ -5,12 +5,12 @@ import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { freePort } from "./helpers/net.mjs";
-import { loopDefaults, makeLoopStub } from "./helpers/loop-stub.mjs";
-import { wait, waitFor } from "./helpers/wait.mjs";
+import { freePort } from "../helpers/net.mjs";
+import { loopDefaults, makeLoopStub } from "../helpers/loop-stub.mjs";
+import { wait, waitFor } from "../helpers/wait.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const ROUTER = path.join(HERE, "..", "src", "router.mjs");
+const ROUTER = path.join(HERE, "..", "..", "src", "router.mjs");
 const KEY = "testkey";
 const auth = { authorization: `Bearer ${KEY}` };
 

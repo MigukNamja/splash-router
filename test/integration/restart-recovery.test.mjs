@@ -5,12 +5,12 @@ import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { makeEngine } from "./helpers/recovery-engine.mjs";
-import { freePort } from "./helpers/net.mjs";
-import { wait } from "./helpers/wait.mjs";
+import { makeEngine } from "../helpers/recovery-engine.mjs";
+import { freePort } from "../helpers/net.mjs";
+import { wait } from "../helpers/wait.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const ROUTER = path.join(HERE, "..", "src", "router.mjs");
+const ROUTER = path.join(HERE, "..", "..", "src", "router.mjs");
 const KEY = "testkey";
 let engine;
 let routerProc;
