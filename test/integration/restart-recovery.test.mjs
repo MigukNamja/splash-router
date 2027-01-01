@@ -7,7 +7,7 @@ import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { makeEngine } from "../helpers/recovery-engine.mjs";
 import { freePort } from "../helpers/net.mjs";
-import { wait } from "../helpers/wait.mjs";
+import { wait, waitFor } from "../helpers/wait.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROUTER = path.join(HERE, "..", "..", "src", "router.mjs");
@@ -61,6 +61,23 @@ const post = (route, body) => fetch(`http://127.0.0.1:${routerPort}${route}`, {
   body: JSON.stringify(body),
 });
 const completion = () => post("/v1/chat/completions", { model: "qwen4-35b", messages: [] });
+const streamCompletion = () => post("/v1/chat/completions", { model: "qwen4-35b", messages: [], stream: true });
+
+async function readStreamText(body, timeoutMs = 5000) {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let text = "";
+  let done = false;
+  const deadline = Date.now() + timeoutMs;
+  while (!done && Date.now() < deadline) {
+    const read = await Promise.race([reader.read(), wait(100).then(() => null)]);
+    if (!read) continue;
+    done = read.done;
+    if (!done) text += decoder.decode(read.value, { stream: true });
+  }
+  assert.ok(done, "the aborted client stream must terminate instead of hanging");
+  return text;
+}
 
 test("passes through a non-recovery upstream 503", async () => {
   engine.state.chatError = "frontend_overloaded";
@@ -125,4 +142,30 @@ test("requeues an upstream failure when no restart was requested", async () => {
   const response = await responsePromise;
   assert.equal(response.status, 200, "an external short outage must be retried");
   assert.equal((await response.json()).choices[0].message.content, "OK");
+});
+
+test("an abort before response headers replies 503 engine_recovering with retry-after", async () => {
+  engine.state.hangChat = true;
+  const responsePromise = completion();
+  await waitFor(() => engine.state.chatArrivals > 0, 5000, "the hung completion to reach the engine");
+  const restart = await post("/admin/restart", { model: "qwen4-35b", simulate: true });
+  assert.equal(restart.status, 202);
+  const response = await responsePromise;
+  assert.equal(response.status, 503);
+  const payload = await response.json();
+  assert.equal(payload.error.code, "engine_recovering");
+  assert.ok(Number(response.headers.get("retry-after")) <= 10, "the abort reply must carry a retry-after header");
+  engine.state.hangChat = false;
+});
+
+test("a mid-stream abort terminates the client stream with a terminal SSE error frame", async () => {
+  engine.state.sseHang = true;
+  const response = await streamCompletion();
+  assert.equal(response.status, 200);
+  await waitFor(() => engine.state.chatArrivals > 0, 5000, "the hung SSE completion to reach the engine");
+  const restart = await post("/admin/restart", { model: "qwen4-35b", simulate: true });
+  assert.equal(restart.status, 202);
+  const text = await readStreamText(response.body);
+  assert.match(text, /engine_recovering/, "the aborted client stream must carry a terminal error frame");
+  engine.state.sseHang = false;
 });

@@ -28,7 +28,17 @@ function finishChat(req, res, state) {
 
 function handleChat(req, res, state) {
   req.resume();
-  req.on("end", () => finishChat(req, res, state));
+  req.on("end", () => {
+    if (state.hangChat || state.sseHang) {
+      state.chatArrivals += 1;
+      if (state.sseHang) {
+        res.writeHead(200, { "content-type": "text/event-stream" });
+        res.write(`data: ${JSON.stringify({ model: "qwen4-35b", choices: [{ delta: { content: "held" } }] })}\n\n`);
+      }
+      return;
+    }
+    finishChat(req, res, state);
+  });
 }
 
 function handleEngineRequest(req, res, state) {
@@ -43,7 +53,7 @@ function handleEngineRequest(req, res, state) {
 }
 
 export const makeEngine = () => new Promise(resolve => {
-  const state = { modelsReady: true, chatReady: true, destroyChat: false, down: false, overdue: false, chatError: null };
+  const state = { modelsReady: true, chatReady: true, destroyChat: false, down: false, overdue: false, chatError: null, hangChat: false, sseHang: false, chatArrivals: 0 };
   const server = http.createServer((req, res) => handleEngineRequest(req, res, state));
   server.listen(0, "127.0.0.1", () => resolve({ server, port: server.address().port, state }));
 });
