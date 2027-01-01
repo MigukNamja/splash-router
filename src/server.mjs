@@ -59,7 +59,9 @@ export function startServer(ctx) {
   const server = http.createServer(handleRequest.bind(null, ctx));
   setInterval(sweep.bind(null, ctx), ctx.sweepMs);
   if (ctx.heartbeatEnabled) setInterval(heartbeat.bind(null, ctx), ctx.heartbeatMs);
-  if (ctx.telemetry?.enabled) setInterval(pollTelemetry.bind(null, ctx), ctx.telemetry.ms);
+  if (ctx.telemetry?.enabled) setInterval(() => {
+    pollTelemetry(ctx).catch(error => console.error(`[router] telemetry poll failed: ${error.message}`));
+  }, ctx.telemetry.ms);
   server.listen(ctx.port, "127.0.0.1", onListening.bind(null, ctx));
   return server;
 }

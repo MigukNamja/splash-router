@@ -142,3 +142,16 @@ test("holds escalation when engine telemetry shows no evidence", async () => {
     await api.kill();
   }
 });
+
+test("fingerprints lineage when only lineage detection is enabled", async () => {
+  const api = await spawnRouter({ NOPROGRESS: "0" });
+  try {
+    for (let i = 0; i < 2; i++) {
+      const text = await (await completion(api, `question ${i}`)).text().catch(() => "");
+      assert.ok(text.includes("[DONE]"), "parrot responses complete");
+    }
+    await waitFor(() => /near-duplicate output across differing inputs/.test(api.log()), 5000, "a lineage strike with only lineage enabled");
+  } finally {
+    await api.kill();
+  }
+});
