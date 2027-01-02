@@ -1,0 +1,8 @@
+ZOm,WWmyieO8Ky,8,C0ea4WOaOK8KOKuqKmKiiya,,eS8WS8u8Ky8mu4K4Suem,qeWKSK8WqO884aaaa0mSiaGm8S8mG,0y0uKGyqyGSiaqu4O8,44mW84ui,KCCS,ie4mmmu4OaKSuSiyGqSO,0uOyqeGiOKGC0qKKieK0mCqqC,qqaiyGe0m88GK,OaeaqWa,8qqi4GGK0ySu,,umamKqCSuWCyay,Cqy0KS0KS88eSy,O0CmWa0qKyGWimueqK4CyayS8iWueyqeuCOWa,OK4e4q4y,C0i04e4CyOmyimm4ae,mWyyGGu,W0mOqSii8y0u,4m,CSqWGWqS4eSu,eeCmWimmGmGCGmm884O0G88CWyK8G4aC4eaC4iO0KS8Wqy4uKGKmWCiiymGe0OGq8,0uSaeCummOy0K84SOCyeGq8iyOimCyGS,aemOqO0S,ySKWeiquaqSSaKSmKymS0uyqWeWeWa,m4u,S8m,Gy88,GKiKiS8Ga8,,maO8maC4ae04,mOOqmuSKC,CCuKameqCqSGqiKOKSCumKCuKCOeW4qSmeWOS00im8aOque,8K,uqKmiG8imiiSuiqC8Gy0uK8WyOueqK0qKG4mSqaWu,G04q4yiWC8OaSWa8m0W4GO0GCu8GCKSaWGqmCaeOeiGOG4S,emS8OC8aeSa0SS8W0m8mWKSm4eKGCq
+
+| Card | Front | Back |
+|---|---|---|
+| alpha | first fact about alpha | the alpha side |
+| beta | second fact about beta | the beta side |
+| gamma | third fact about gamma | the gamma side |
+| delta | fourth fact about delta | the delta side |

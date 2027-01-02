@@ -1,0 +1,7 @@
+uuSOuSqSqOWi,8aSmume08qyCGqmieieCCOemu,4OqSW4CqueuKy4G80qu8WGOWK80OCy0H044q88uGGC4CSyGWOeOG40yeumei4WOK,4m,8C8CGCe,KSS8eaS84K0iaG4Cmma0GaqWWa4i,4,4qm,u0SC84i0aOW8yKmCKqi,,iyCq,emi8quK4i0mG000OquOiG4,qG4,W,yqCyumWua,Gy,aGe4WeWK4,eyeeKKKiG,iauOGOSaOmyaG0O,SmOqWe4u0SqqeGy8KWmGSm14CyqiSiWCOW,WWa4K8OyGSyuy,CqyCSyu,0OGqa4,WS,OGu0mqa,yu48qai,eGOKq0uuGiKGySmmyS4GWiqm4yK0qa4qSeKOqaO4K,SKm,KmamWyyqS0mq8KiGuyOeC,0iCmGm0WeKG,iSmKOyye8CyaqeaSSGOGCOGCSW0CeiWuu4,ui8GOmCqSmiWeWuSuO4C8uqa84,4CGGG0qGGyKe0,i,SO4qyqOGC84iaCyWimG,q0,Cm0a8eaqCiGe4Gmm,44W4a8iaS88mKSiOWC8GqSmaGuy8SqC40ya,WG40K8S,0W4GKm0WyCaym,qa0OG4Kq,iuumimK0Oqa8OWSqqG8CO,OaS0y88WmW,q0uCWOeG0GmuyuGKGimeSWy048me,OyGGiKayC4q4Sy4,4uqiOmi0CeWC,a0WW4aC
+
+models:
+  - name: alpha: { engine: 35b, tier: fast }
+  - name: beta: { engine: m5n, tier: balanced }
+  - name: gamma: { engine: 35b, tier: slow }
+  - name: delta: { engine: m5n, tier: fast }

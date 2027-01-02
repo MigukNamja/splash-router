@@ -58,18 +58,27 @@ last `LOOP_WINDOW` characters (default 8192) of each extracted `content` and
 `reasoning_content` tail. SSE JSON metadata is not part of the signal, so
 changing request IDs and timestamps cannot hide a loop. Two checks are used:
 
-- exact suffix periodicity: the tail ends with a block repeating back-to-back
-  (`LOOP_MIN_REPEAT`, default 3, times; block length between `LOOP_MIN_PERIOD`
-  and `LOOP_MAX_PERIOD`, default 4..1024 chars); and
+- sustained suffix periodicity: the tail ends with a block repeating
+  back-to-back (`LOOP_MIN_REPEAT`, default 3, times; block length between
+  `LOOP_MIN_PERIOD` and `LOOP_MAX_PERIOD`, default 4..1024 chars) for a
+  trailing run of at least `LOOP_MIN_SPAN` chars (default 128), and the
+  repeated block must contain at least one word character — runs made only of
+  punctuation, symbols, or emoji (dash/equals rules, `|---|` table separators,
+  emoji rows) never qualify, however long; and
 - word n-gram repetition for varied wording: after at least `LOOP_MIN_WORDS`
   (default 120) words, at least 65% of 3-word sequences must already have
   appeared (`LOOP_NGRAM` and `LOOP_REPEAT_THRESHOLD` tune this).
 
 The exact check catches a loop cut mid-block; whitespace-only repetition is
-ignored. Checks run every `LOOP_CHECK_MS` (default 250), and a suspected loop
-survives `LOOP_CLEAR_MISSES` (default 3) non-repeating checks to avoid
-one-chunk flicker. The detector lives in `src/loopdetect.mjs` and is unit-tested
-on its own.
+ignored. The `LOOP_MIN_SPAN` floor (128 chars ≈ 32 tokens ≈ 0.26–0.9 s at the
+observed 35–122 tok/s) keeps detection sub-second while excluding short
+punctuation tails that are formatting, not degeneration; a true loop with less
+than 128 chars of trailing evidence is an accepted intentional miss (ticket
+#18 — see `docs/reports/issue-18-hardening.md`). Checks run every
+`LOOP_CHECK_MS` (default 250), and a suspected loop survives
+`LOOP_CLEAR_MISSES` (default 3) non-repeating checks to avoid one-chunk
+flicker. The detector lives in `src/loopdetect.mjs` and is unit-tested on its
+own, plus a stream-level watchdog test (`test/loopdetect-watchdog.test.mjs`).
 
 When a stream's tail is repeating, the stream earns a `loopSince` timestamp.
 When any live stream on a model has been repeating for `LOOP_STUCK_MS`
@@ -94,12 +103,15 @@ loop that returns immediately after a restart is logged as suppressed,
 not chased. `LOOP_DETECT=0` turns loop detection off; heartbeat and manual
 recovery remain available.
 
-Caveats: a response that legitimately repeats a block 3+ times for 5+
-continuous seconds (for example, a request to repeat a paragraph) is
-indistinguishable from a stuck engine and will be restarted. The n-gram
-heuristic can also flag highly templated legitimate prose. Cooldown bounds
-the damage; raise `LOOP_STUCK_MS`, `LOOP_MIN_WORDS`, or
-`LOOP_REPEAT_THRESHOLD` if it ever bites.
+Caveats: a response that legitimately repeats a block 3+ times for a trailing
+run of 128+ chars (for example, a request to repeat a paragraph) is
+indistinguishable from a stuck engine and will be restarted; a loop whose
+repeated block carries no letters or digits (pure punctuation, symbols, or
+emoji) is no longer caught by
+the exact check and falls back to the no-progress budget's 128k ceiling. The
+n-gram heuristic can also flag highly templated legitimate prose. Cooldown
+bounds the damage; raise `LOOP_STUCK_MS`, `LOOP_MIN_WORDS`,
+`LOOP_REPEAT_THRESHOLD`, or `LOOP_MIN_SPAN` if it ever bites.
 
 `/admin/state` reports `looping`, `health` (the latest readiness/recovery
 status), `breaches` (no-progress breaches in the window), `evidence` (the

@@ -61,6 +61,7 @@ export function createContext(env = process.env) {
       minPeriod: num(env.LOOP_MIN_PERIOD, LOOP_DEFAULTS.minPeriod),
       maxPeriod: num(env.LOOP_MAX_PERIOD, LOOP_DEFAULTS.maxPeriod),
       minRepeat: num(env.LOOP_MIN_REPEAT, LOOP_DEFAULTS.minRepeat),
+      minSpan: num(env.LOOP_MIN_SPAN, LOOP_DEFAULTS.minSpan),
       minWords: num(env.LOOP_MIN_WORDS, LOOP_DEFAULTS.minWords),
       ngram: num(env.LOOP_NGRAM, LOOP_DEFAULTS.ngram),
       minRepeatedFraction: num(env.LOOP_REPEAT_THRESHOLD, LOOP_DEFAULTS.minRepeatedFraction),

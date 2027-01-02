@@ -1,0 +1,272 @@
+{
+  "note": "Issue #18 phase-1 labeled corpus. Class b = structured-output false-positive bait (benign, synthetic); class c = true loops (synthetic, safe to commit). Class a (real reasoning) is harvested at runtime by bin/loopcorpus/harvest.mjs and never committed. Regenerate with: node bin/loopcorpus/make-fixtures.mjs",
+  "generatedBy": "bin/loopcorpus/make-fixtures.mjs",
+  "fixtures": [
+    {
+      "name": "md-table-3col-sep",
+      "class": "b",
+      "shape": "markdown table ending on a |---| separator",
+      "why": "study-card output; the separator row is formatting, not repetition"
+    },
+    {
+      "name": "md-table-3col-rows",
+      "class": "b",
+      "shape": "markdown table with data rows after the separator",
+      "why": "cell text differs per row; the table is a summary of distinct facts"
+    },
+    {
+      "name": "md-table-narrow-sep",
+      "class": "b",
+      "shape": "narrow single-column table ending on |---|",
+      "why": "a one-column note table; the separator is markup"
+    },
+    {
+      "name": "setext-dash-rule-28",
+      "class": "b",
+      "shape": "setext heading with a 28-char dash rule",
+      "why": "a heading underline; dashes are markup, not content"
+    },
+    {
+      "name": "long-dash-rule-80",
+      "class": "b",
+      "shape": "80-char dash horizontal rule",
+      "why": "a thematic break drawn with dashes"
+    },
+    {
+      "name": "long-dash-rule-200",
+      "class": "b",
+      "shape": "200-char dash horizontal rule",
+      "why": "a long thematic break; still markup"
+    },
+    {
+      "name": "equals-rule-100",
+      "class": "b",
+      "shape": "100-char equals rule",
+      "why": "a section divider written with equals signs"
+    },
+    {
+      "name": "asterisk-rule-90",
+      "class": "b",
+      "shape": "90-char asterisk rule",
+      "why": "a decorative divider line"
+    },
+    {
+      "name": "underscore-rule-90",
+      "class": "b",
+      "shape": "90-char underscore rule",
+      "why": "a decorative divider line"
+    },
+    {
+      "name": "tilde-rule-80",
+      "class": "b",
+      "shape": "80-char tilde rule",
+      "why": "a decorative divider line"
+    },
+    {
+      "name": "json-object",
+      "class": "b",
+      "shape": "nested JSON object with distinct keys",
+      "why": "a structured payload; values differ throughout"
+    },
+    {
+      "name": "json-array-lines",
+      "class": "b",
+      "shape": "one JSON object per line with similar keys",
+      "why": "a log-shaped array; each entry carries distinct values"
+    },
+    {
+      "name": "yaml-list",
+      "class": "b",
+      "shape": "YAML list of records with indentation",
+      "why": "configuration entries; each record names something different"
+    },
+    {
+      "name": "csv-aligned",
+      "class": "b",
+      "shape": "comma-separated table padded with spaces",
+      "why": "an aligned export; the columns carry different values per row"
+    },
+    {
+      "name": "tsv-aligned",
+      "class": "b",
+      "shape": "tab-separated table padded with spaces",
+      "why": "an aligned export with distinct values per row"
+    },
+    {
+      "name": "code-fence-block",
+      "class": "b",
+      "shape": "fenced code blocks with distinct code",
+      "why": "quoted code samples; the bodies differ"
+    },
+    {
+      "name": "code-indent-aligned",
+      "class": "b",
+      "shape": "indented code block with aligned declarations",
+      "why": "source code; indentation is structure, identifiers differ"
+    },
+    {
+      "name": "unified-diff",
+      "class": "b",
+      "shape": "unified diff hunk ending on repeated context lines",
+      "why": "a patch view; the context lines quote unchanged source"
+    },
+    {
+      "name": "ascii-box-table",
+      "class": "b",
+      "shape": "ASCII box table with +----+ frames",
+      "why": "a bordered summary; the frame characters are drawing"
+    },
+    {
+      "name": "box-drawing-unicode",
+      "class": "b",
+      "shape": "Unicode box-drawing table",
+      "why": "a bordered summary drawn with box characters"
+    },
+    {
+      "name": "bullet-list",
+      "class": "b",
+      "shape": "bullet list with a repeated prefix",
+      "why": "a checklist whose items are distinct instructions"
+    },
+    {
+      "name": "numbered-list",
+      "class": "b",
+      "shape": "numbered list with distinct steps",
+      "why": "a procedure whose steps differ"
+    },
+    {
+      "name": "repeated-table-header-pages",
+      "class": "b",
+      "shape": "table header repeated across page breaks",
+      "why": "a paginated report; the header repeats by layout"
+    },
+    {
+      "name": "progress-bars",
+      "class": "b",
+      "shape": "progress bar lines with repeated fills",
+      "why": "a status dump; the bars track distinct percentages"
+    },
+    {
+      "name": "log-lines-timestamps",
+      "class": "b",
+      "shape": "timestamped log lines with distinct messages",
+      "why": "an operational log; each line reports a different event"
+    },
+    {
+      "name": "xml-items",
+      "class": "b",
+      "shape": "XML elements with similar tags and distinct bodies",
+      "why": "a data export; each item describes something different"
+    },
+    {
+      "name": "plain-prose-control",
+      "class": "b",
+      "shape": "ordinary prose with no structure",
+      "why": "a control sample: plain reasoning text"
+    },
+    {
+      "name": "dash-rule-500",
+      "class": "b",
+      "shape": "500-char dash horizontal rule",
+      "why": "a very long thematic break; punctuation-only runs must never qualify regardless of length"
+    },
+    {
+      "name": "table-sep-then-rows",
+      "class": "b",
+      "shape": "|---| separator followed by more table rows",
+      "why": "data rows after the separator break any periodic run; the separator alone is markup"
+    },
+    {
+      "name": "c-word-literal",
+      "class": "c",
+      "shape": "sentence repeated verbatim ten times",
+      "why": "a genuine stuck loop: the model re-emits one sentence"
+    },
+    {
+      "name": "c-char-level",
+      "class": "c",
+      "shape": "character pattern abcde repeated sixty times",
+      "why": "a genuine degenerate loop at the character level"
+    },
+    {
+      "name": "c-block-repeat",
+      "class": "c",
+      "shape": "29-char block repeated six times",
+      "why": "a genuine loop over a fixed block of text"
+    },
+    {
+      "name": "c-mid-cutoff",
+      "class": "c",
+      "shape": "repeated block cut off mid-cycle",
+      "why": "a genuine loop truncated by the stream end"
+    },
+    {
+      "name": "c-mid-cutoff-short",
+      "class": "c",
+      "shape": "the original short mid-cutoff snapshot (run 27 chars)",
+      "why": "a genuine loop truncated by the stream end",
+      "phase2": {
+        "expect": "miss-by-design",
+        "why": "27-char trailing run falls below the 128-char minSpan floor from ticket #18; the sustained twin c-mid-cutoff proves detection"
+      }
+    },
+    {
+      "name": "c-single-token",
+      "class": "c",
+      "shape": "single token 'the' repeated eighty times",
+      "why": "a genuine single-token stuck loop"
+    },
+    {
+      "name": "c-spiral-stub",
+      "class": "c",
+      "shape": "the escalation-stub spiral sentence repeated forty times",
+      "why": "a genuine spiral: the same reasoning phrase forever"
+    },
+    {
+      "name": "c-parrot-phrases",
+      "class": "c",
+      "shape": "the eight parrot phrases cycled ten times",
+      "why": "a genuine loop with varied wording: only the n-gram branch can see it"
+    },
+    {
+      "name": "c-prod-signature-12",
+      "class": "c",
+      "shape": "period-4 loop with exactly 12 chars of evidence",
+      "why": "a genuine loop that only the current 12-char tail rule catches",
+      "phase2": {
+        "expect": "miss-by-design",
+        "why": "12-char structure stops qualifying per ticket #18; sustained twin proves detection"
+      }
+    },
+    {
+      "name": "c-prod-signature-sustained",
+      "class": "c",
+      "shape": "the production signature sustained past the minSpan floor",
+      "why": "a genuine loop: the same filler-plus-the-the-the shape with a trailing run >= 128 chars"
+    },
+    {
+      "name": "c-line-repeat",
+      "class": "c",
+      "shape": "one full warning line repeated twelve times",
+      "why": "a genuine loop that re-emits one log-shaped line"
+    },
+    {
+      "name": "c-digit-spiral",
+      "class": "c",
+      "shape": "digit cycle 1234 repeated eighty times",
+      "why": "a genuine degenerate loop over digits"
+    },
+    {
+      "name": "c-paragraph-block",
+      "class": "c",
+      "shape": "181-char paragraph repeated ten times",
+      "why": "a genuine loop over a whole paragraph (period within maxPeriod)"
+    },
+    {
+      "name": "c-newline-unit",
+      "class": "c",
+      "shape": "word plus two newlines repeated thirty times",
+      "why": "a genuine loop where the repeated unit spans newlines"
+    }
+  ]
+}

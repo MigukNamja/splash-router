@@ -1,0 +1,6 @@
+a0C0C0SSauKu0aWeeSeWueqWi0C80iOiS4i0SWK4W8,yeW0SGeqme8u0mi0GKW4,ii0ia8,qqa,iW4i4uqOqimq0uK0ei8WqK8e8We4KOKO8eyKaGieqK,8Gfq0uuq,0SaiSSSuSya0rCKiSCSSq80WyGe8yaSOu8CGmWmC,Cy4qi84Cam0CG0aWu88ue0COuS,,CGuW8SC044GS4qeqO0OS0,04qu4K4aSqiuqem0uC8y4OqOKSaWqu8OyyOK0CS,04OiOC4KuOG8WSGK8K84KierKiWCOOWmmuy4eeCK4O,G,iuu,em4,q4qmmS4ayGqyKaii,0iW,imKumeOKm8aC8qy84iaOum0,SCGuKyGWGeuCKqW,0i0u48OOW4,4WCqCve0m4i,mGm0S0WO,4iueCiGCieeiyi,O4rWeWe4qeGGuGy,0,yiqiK4uuSCyCOG0O8uuKmqqSCae,GuC,Sqy4a0u4q4aCim4CSuizqaqiWCCWaq,OK,04iG4m8ma8meGiS0CGaqaKSei8WC,OKyeuuO8qWGai8,OWKe8e8S48,aq8mO0WOGeei848qS48mOSi80m;8,umyWS0OaKO4aey0u0mKayKeO8OqSC4q80S8GOaqm804SKieaG,GSGe0KOWKW8eu8q4u,084eyee4mWGq,u,ui0e4uqCyauyCqquyCu4KyOi8qimeW
+
+    const alpha = computeFirst(input);
+    const beta = computeSecond(alpha);
+    const gamma = combineValues(beta, input);
+    return finalizeResult(gamma);

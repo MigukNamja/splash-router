@@ -1,0 +1,16 @@
+Em8aqa80q8GGOKmiieqCKq0i88m84G0u,i8eG4y8KGaKyKCiWiGma0OiieiK8C0Cm004WaO8Wqv4iCuWqSuGmua0aS88iy08u,SquuuSeiySiiamyKqe,0yGiSm,uG4SeCKKuO,0404GqySO8qK0u8iGmaGmeW,WiqyuOSCGKS,iay0,8,i,Cy,0imySuay,ueym,uaKOO4CGKSC,0Se,Ge0G,00S00ie0mOCiam0qeu4m8,4KmiS4GmGCiuGWi8CS,OCe8GuumemmS8yq4SS4iC,Sae,OSWWy8quGiKmyeG0uSuaaSWiaO,qm08,WaCymWSWyK,iiS8Oy8e4G4Kuym88K04uyyGqeq,i8WK08GiSW8Oym,0mqiiaiKC04u48SCqeCi80SS44qeG,GCy0Gu0i0eeiaym,aei8aOe4eSy,4eSKqCeK,4mW4ymuSuKuKiyi00OuCuG8,m,KS,aS0iim,S0ae0iC,Ce,qeqma,8qmq,mm84G,ueeaS,uWOSWa0GOCaeqmey0K4WeGGTG,Gyy0uC8u4mua8imGCWWWmq4mKGuiW8q4C4eWGq0SOqmaGyimyK,aKeqG0GOG4m4CmGq4KCuSCuWSW4,WS,qCe,KaWK0uSCC,Km0OyG,00i,WequuuSimm4Sq,uK80aWimG,ai0mGCa4aOaG,Oq,eimyayuiuiamaC,i0Km
+
+{
+  "model": "splash-35b",
+  "engine": {
+    "state": "ready",
+    "queue": 0,
+    "served": 128
+  },
+  "health": {
+    "checks": 2,
+    "failed": 0,
+    "lastProbe": "2026-01-02T03:04:05Z"
+  },
+  "note": "the summary was assembled from distinct counters"
+}
