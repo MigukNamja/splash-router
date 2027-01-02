@@ -35,7 +35,9 @@ function fmtFirst(first, totalChars) {
   if (!first) return "never";
   const toks = Math.ceil(first.chars / CHARS_PER_TOK);
   assert(Number.isInteger(toks) && toks >= 0, `fmtFirst computed ${toks} tokens from ${first.chars} chars`);
-  return `chunk=${first.chunk} chars=${first.chars}/${totalChars} ~${toks}tok (${(toks / TOK_PER_S_LOW).toFixed(1)}s @${TOK_PER_S_LOW}tok/s, ${(toks / TOK_PER_S_HIGH).toFixed(1)}s @${TOK_PER_S_HIGH}tok/s)`;
+  const lowSecs = (toks / TOK_PER_S_LOW).toFixed(1);
+  const highSecs = (toks / TOK_PER_S_HIGH).toFixed(1);
+  return `chunk=${first.chunk} chars=${first.chars}/${totalChars} ~${toks}tok (${lowSecs}s @${TOK_PER_S_LOW}tok/s, ${highSecs}s @${TOK_PER_S_HIGH}tok/s)`;
 }
 
 function fmtRate(hits, total) {
