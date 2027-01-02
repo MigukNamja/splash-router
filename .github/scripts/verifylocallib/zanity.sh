@@ -54,7 +54,7 @@ zanity_check() {
   if [ "$rc" -ne 0 ]; then
     [ "$rc" -eq 1 ] || printf '   zanity exited %s, which is a failure and never a pass\n' "$rc"
     if [ "$mode" = zanity-prod ]; then
-      printf '   zero tolerance: a --production error or warning refuses the push, and this repo baselines no finding\n'
+      printf '   zero tolerance: a --production or --semantic error or warning refuses the push, and this repo baselines no finding\n'
     fi
     command -v node >/dev/null 2>&1 && zanity_verdict "$z" "$dir" "$mode" "$rc" "$@"
   fi
@@ -63,9 +63,9 @@ zanity_check() {
 
 zanity_run() {
   local z="$1" dir="${2:-.}" rc=0
-  zanity_check "$z" "$dir" zanity-prod . --production --fail-on warning || rc=$?
+  zanity_check "$z" "$dir" zanity-prod . --production --semantic --fail-on warning || rc=$?
   if [ "$rc" -eq 0 ]; then
-    zanity_check "$z" "$dir" zanity . --baseline .zanity-baseline.json --new-only --fail-on warning || rc=$?
+    zanity_check "$z" "$dir" zanity . --baseline .zanity-baseline.json --new-only --semantic --fail-on warning || rc=$?
   fi
   return $rc
 }

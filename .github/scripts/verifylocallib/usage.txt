@@ -15,7 +15,7 @@ steps:
   agentsbudget AGENTS.md size against its shrink-only cap
   ccn          function complexity and length ceilings
   filelength   whole-file length ceilings
-  zanity       deterministic production and new-finding checks
+  zanity       production, semantic, and new-finding checks; the semantic layer needs the [semantic] embeddings server up and refuses without it
   depgraph     new import cycles are refused
   complexity   shell module graph and echelon baseline
   suite        the manifest's domain and contract tests
@@ -35,5 +35,8 @@ env:
   VERIFY_SUITE_BASH  required bash 4.2+ executable for the suite
   VERIFY_GATE_COPY  auto, on, or off for the complexity worktree copy
 
-This is the local enforcement floor, not a hosted CI system. Run the same
-commands on macOS as well; platform-specific behavior still needs a Mac.
+This is the local enforcement floor. The hosted mirror in
+.github/workflows/gate.yml runs the same push class except the steps that need
+a local model server (the zanity semantic layer) or a dedicated workflow
+(secrets). Run the same commands on macOS as well; platform-specific behavior
+still needs a Mac.
