@@ -116,8 +116,7 @@ function checkNoProgress(ctx, entry, now) {
   assert(ctx?.noProgress, "checkNoProgress expects no-progress options");
   assert(entry && typeof entry === "object", "checkNoProgress expects a stream entry");
   if (!ctx.noProgress.enabled || entry.breached) return;
-  if (entry.thinkingChars > 0 && !entry.thinkingSince) entry.thinkingSince = now;
-  const hit = budgetBreach(entry, ctx.noProgress, now);
+  const hit = budgetBreach(entry, ctx.noProgress);
   if (!hit) return;
   entry.breached = true;
   noteBreach(ctx.models[entry.name], now);
@@ -146,7 +145,7 @@ export function createStreamEntry(ctx, name, request) {
     res, name, req, body, request: null, aborted: false, failed: false, sse: false,
     loopSince: null, loopMisses: 0, clearMisses: ctx.loopClearMisses,
     rawTail: "", contentTail: "", reasoningTail: "", pending: "", lastCheck: 0,
-    thinkingChars: 0, contentChars: 0, toolCalls: 0, thinkingSince: 0, breached: false,
+    thinkingChars: 0, contentChars: 0, toolCalls: 0, breached: false,
     decoder: new StringDecoder("utf8"),
   };
 }

@@ -15,7 +15,7 @@ function onListening(ctx) {
   console.log(ctx.loopDetect
     ? `[router] loop detection on (window ${ctx.loopOpts.window} chars, stuck ${ctx.stuckMs}ms, cooldown ${ctx.cooldownMs}ms); restarts kickstart the engine via ${ctx.launchctlBin}`
     : "[router] loop detection off; heartbeat and admin recovery remain active");
-  console.log(`[router] telemetry ${ctx.telemetry?.enabled ? `on (poll ${ctx.telemetry.ms}ms)` : "off"}; lineage fingerprinting ${lineage?.enabled ? `on (strike at jaccard ${lineage.opts.jaccard} over ${lineage.opts.minWords} words)` : "off"}; no-progress budget ${ctx.noProgress?.enabled ? `on (${ctx.noProgress.chars} chars / ${ctx.noProgress.ms}ms thinking-only)` : "off"}`);
+  console.log(`[router] telemetry ${ctx.telemetry?.enabled ? `on (poll ${ctx.telemetry.ms}ms)` : "off"}; lineage fingerprinting ${lineage?.enabled ? `on (strike at jaccard ${lineage.opts.jaccard} over ${lineage.opts.minWords} words)` : "off"}; no-progress budget ${ctx.noProgress?.enabled ? `on (${ctx.noProgress.chars} thinking chars)` : "off"}`);
 }
 
 async function handleCompletion(ctx, req, res) {

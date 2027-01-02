@@ -8,7 +8,7 @@ const ctx = {
   loopCheckMs: 1,
   loopClearMisses: 3,
   stuckMs: 5000,
-  noProgress: { enabled: true, chars: 50, ms: 180000, breaches: 2, windowMs: 300000 },
+  noProgress: { enabled: true, chars: 50, breaches: 2, windowMs: 300000 },
   models: { "qwen4-35b": { breaches: [] } },
 };
 
