@@ -5,28 +5,61 @@ export const LOOP_DEFAULTS = {
   minPeriod: 4,
   maxPeriod: 1024,
   minRepeat: 3,
+  minSpan: 128,
   minWords: 120,
   ngram: 3,
   minRepeatedFraction: 0.65,
 };
 
+function wordCharWidths(text) {
+  assert(typeof text === "string", `wordCharWidths expects response text, received ${typeof text}`);
+  const n = text.length;
+  const widths = new Uint8Array(n);
+  for (let i = 0; i < n; ) {
+    const code = text.codePointAt(i);
+    const width = code > 0xffff ? 2 : 1;
+    if (/[\p{L}\p{N}]/u.test(String.fromCodePoint(code))) widths[i] = width;
+    i += width;
+  }
+  assert(widths.length === n, `the word table must hold one entry per code unit of ${n}, holds ${widths.length}`);
+  return widths;
+}
+
+function blockHasWordChar(widths, start, stop) {
+  assert(start >= 0 && start < stop, `the word block [${start}, ${stop}) must be a non-empty range inside the text`);
+  assert(stop <= widths.length, `the word table must cover the block end ${stop}, covers ${widths.length} code units`);
+  for (let i = start; i < stop; i++) {
+    if (widths[i] > 0 && i + widths[i] <= stop) return true;
+  }
+  return false;
+}
+
+function longestTrailingRun(text, n, p) {
+  let i = n - 1;
+  while (i >= p && text[i] === text[i - p]) i--;
+  const run = n - 1 - i + p;
+  assert(run >= p, `a suffix periodic with period ${p} holds at least one period, measured ${run} units of ${n}`);
+  assert(run <= Math.max(n, p), `a suffix of ${n} units cannot run past the text, measured ${run} for period ${p}`);
+  return run;
+}
+
 export function detectLoop(text, opts = {}) {
   assert(typeof text === "string", "detectLoop expects response text");
   assert(typeof opts === "object", "detectLoop expects an options object");
-  const { minPeriod, maxPeriod, minRepeat } = { ...LOOP_DEFAULTS, ...opts };
+  const { minPeriod, maxPeriod, minRepeat, minSpan } = { ...LOOP_DEFAULTS, ...opts };
   const n = text.length;
   const maxP = Math.min(maxPeriod, Math.floor(n / minRepeat));
   if (maxP < minPeriod) return null;
   let wsRun = 0;
   for (let i = n - 1; i >= 0 && /\s/.test(text[i]); i--) wsRun++;
+  const widths = wordCharWidths(text);
   for (let p = minPeriod; p <= maxP; p++) {
     const span = minRepeat * p;
     if (span <= wsRun) continue;
-    let periodic = true;
-    for (let i = n - span + p; i < n; i++) {
-      if (text[i] !== text[i - p]) { periodic = false; break; }
-    }
-    if (periodic) return { period: p, span };
+    const run = longestTrailingRun(text, n, p);
+    if (run < span || run < minSpan) continue;
+    if (!blockHasWordChar(widths, n - run, n - run + p)) continue;
+    return { period: p, span: run };
   }
   return null;
 }
