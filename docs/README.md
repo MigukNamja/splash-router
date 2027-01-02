@@ -14,6 +14,7 @@ recovers. It does not change Tailscale or Pi provider configuration.
 - `src/lineage.mjs` — cross-request output fingerprinting for repeated generations.
 - `src/noprogress.mjs` — thinking-only no-progress budget and breach tracking.
 - `bin/splashd.sh` — launchd control plane (`start`, `stop`, `restart`, `status`, `smoke`).
+- `bin/zanityd.sh` — portable launchd control for one-shot Zanity inference (`start`, `stop`, `restart`, `status`, `pause`, `resume`); invoke it from the repository to check.
 - `bin/splash-agent.sh` — launchd entry point for the router and engines.
 - `bin/35B.sh`, `bin/M5n.sh` — local engine launch commands.
 - `bin/launchd/` — launchd plist templates.
