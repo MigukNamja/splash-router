@@ -1,0 +1,93 @@
+name: gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+
+      - name: Install checksum-pinned zanity
+        env:
+          ZANITY_VERSION: 0.8.6
+          ZANITY_SHA256: c5c4dfb2cc2bbf07738e2e42feeaa98cadded2a49f2c2badf89d0ff17595fbb9
+        run: |
+          set -euo pipefail
+          curl -sSfL -o "$RUNNER_TEMP/zanity" \
+            "https://github.com/benomahony/zanity/releases/download/v${ZANITY_VERSION}/zanity-linux-x86_64"
+          echo "${ZANITY_SHA256}  $RUNNER_TEMP/zanity" | sha256sum -c -
+          sudo install -m 0755 "$RUNNER_TEMP/zanity" /usr/local/bin/zanity
+          zanity --version
+
+      - name: Install the pinned npm development dependencies
+        run: npm ci
+
+      - name: Install checksum-pinned gitleaks
+        env:
+          GITLEAKS_VERSION: 8.30.1
+          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          set -euo pipefail
+          curl -sSfL -o "$RUNNER_TEMP/gitleaks.tar.gz" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+          sudo install -m 0755 "$RUNNER_TEMP/gitleaks" /usr/local/bin/gitleaks
+          gitleaks version
+
+      - name: zanity deterministic production check (the semantic layer needs a local model server; the local floor judges it)
+        run: zanity check . --production --fail-on warning
+
+      - name: push-class gate (secrets is judged by secrets.yml; zanity's semantic layer by the local floor)
+        run: |
+          set -euo pipefail
+          mapfile -t STEPS < <(bash .github/scripts/verify-local.sh --list --class push)
+          [ "${#STEPS[@]}" -gt 0 ] || { echo "the step registry named no push step" >&2; exit 1; }
+          for floor in comments secrets zanity suite; do
+            found=0
+            for step in "${STEPS[@]}"; do
+              [ "$step" = "$floor" ] && found=1
+            done
+            [ "$found" -eq 1 ] || { echo "the registry no longer classed $floor as a push step" >&2; exit 1; }
+          done
+          ONLY=()
+          for step in "${STEPS[@]}"; do
+            case "$step" in
+              secrets|zanity) continue ;;
+            esac
+            ONLY+=(--only "$step")
+          done
+          if git rev-parse --verify --quiet origin/main >/dev/null 2>&1; then
+            BASE="$(git merge-base origin/main HEAD)"
+          else
+            BASE=""
+          fi
+          case "$BASE" in
+            ""|0000000000000000000000000000000000000000)
+              TREE_ONLY=()
+              for step in "${STEPS[@]}"; do
+                case "$step" in
+                  secrets|zanity|comments|assertions|padding|suite|zanityledger) continue ;;
+                esac
+                TREE_ONLY+=(--only "$step")
+              done
+              bash .github/scripts/verify-local.sh --strict "${TREE_ONLY[@]}"
+              ;;
+            *)
+              VERIFY_BASE="$BASE" VERIFY_HEAD=HEAD \
+                bash .github/scripts/verify-local.sh --strict "${ONLY[@]}"
+              ;;
+          esac

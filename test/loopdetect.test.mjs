@@ -1,17 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert";
 import { detectLoop, detectRepetition, detectStreamLoop, LOOP_DEFAULTS } from "../src/loopdetect.mjs";
-
-const filler = (n, seed = 7) => {
-  let out = "";
-  let s = seed;
-  const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .,;:!";
-  while (out.length < n) {
-    s = (s * 1103515245 + 12345) % 2147483648;
-    out += chars[s % chars.length];
-  }
-  return out;
-};
+import { filler } from "../bin/loopcorpus/fixtures.mjs";
 
 test("detects a repeated block at the tail", () => {
   const block = "repeating-block-0123456789";
