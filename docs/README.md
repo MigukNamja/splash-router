@@ -139,10 +139,11 @@ a client retry and is not a strike. Strikes expire after `LINEAGE_WINDOW_MS`
 
 `src/noprogress.mjs` watches live streams that produce only reasoning, no
 visible content, and no tool calls. A stream that reaches `NOPROGRESS_CHARS`
-(default 32000, roughly 8k tokens) of thinking, or stays thinking-only for
-`NOPROGRESS_MS` (default 180000), is a breach: the router cancels that one
-request so the client can retry, and records the breach. A breach never
-restarts the engine on its own. `NOPROGRESS=0` disables the layer.
+(default 128000, roughly 32k tokens) of thinking is a breach: the router
+cancels that one request so the client can retry, and records the breach. A
+breach never restarts the engine on its own. `NOPROGRESS=0` disables the
+layer. There is deliberately no wall-clock trigger: a slow but healthy engine
+must not be cancelled merely for thinking for a long time.
 
 ### Gated restart
 

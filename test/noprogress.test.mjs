@@ -3,25 +3,17 @@ import assert from "node:assert";
 import { budgetBreach, noteBreach, breachesWithin, NOPROGRESS_DEFAULTS } from "../src/noprogress.mjs";
 
 const entry = over => ({
-  thinkingChars: 0, contentChars: 0, toolCalls: 0, thinkingSince: 0, ...over,
+  thinkingChars: 0, contentChars: 0, toolCalls: 0, ...over,
 });
 
 test("breaches on the thinking character budget", () => {
-  const hit = budgetBreach(entry({ thinkingChars: 33000 }), { chars: 32000 }, 1000);
+  const hit = budgetBreach(entry({ thinkingChars: 33000 }), { chars: 32000 });
   assert.ok(hit);
   assert.equal(hit.kind, "chars");
 });
 
 test("spares legitimate long reasoning below the budget", () => {
-  assert.equal(budgetBreach(entry({ thinkingChars: 18300 }), { chars: 32000 }, 1000), null);
-});
-
-test("breaches on sustained thinking-only time", () => {
-  const hit = budgetBreach(entry({ thinkingChars: 500, thinkingSince: 0 }), { ms: 180000 }, 200000);
-  assert.equal(hit, null, "thinkingSince 0 means thinking never started");
-  const started = budgetBreach(entry({ thinkingChars: 500, thinkingSince: 1000 }), { ms: 180000 }, 200000);
-  assert.ok(started);
-  assert.equal(started.kind, "time");
+  assert.equal(budgetBreach(entry({ thinkingChars: 18300 }), { chars: 32000 }), null);
 });
 
 test("never breaches while the stream takes external action", () => {
@@ -42,6 +34,5 @@ test("noteBreach and breachesWithin track a window", () => {
 });
 
 test("defaults keep the budget above observed legitimate reasoning", () => {
-  assert.ok(NOPROGRESS_DEFAULTS.chars > 18300, "budget must exceed the largest legitimate thinking turn seen");
-  assert.ok(NOPROGRESS_DEFAULTS.ms >= 120000);
+  assert.ok(NOPROGRESS_DEFAULTS.chars > 27080, "budget must exceed the largest legitimate thinking turn seen");
 });

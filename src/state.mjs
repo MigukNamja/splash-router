@@ -33,7 +33,6 @@ function detectionConfig(env) {
     noProgress: {
       enabled: env.NOPROGRESS !== "0",
       chars: num(env.NOPROGRESS_CHARS, NOPROGRESS_DEFAULTS.chars),
-      ms: num(env.NOPROGRESS_MS, NOPROGRESS_DEFAULTS.ms),
       breaches: num(env.NOPROGRESS_BREACHES, NOPROGRESS_DEFAULTS.breaches),
       windowMs: num(env.NOPROGRESS_WINDOW_MS, NOPROGRESS_DEFAULTS.windowMs),
     },
