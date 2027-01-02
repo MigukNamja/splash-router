@@ -89,7 +89,7 @@ test("cancels a thinking-only stream past the no-progress budget", async () => {
     assert.equal(response.status, 200);
     const text = await response.text().catch(() => "");
     assert.ok(!text.includes("[DONE]"), "the thinking-only stream must be cancelled before completion");
-    assert.match(text, /engine_recovering/, "the cancelled stream must end with a terminal SSE error frame");
+    assert.match(text, /stream_cancelled_no_progress/, "the cancelled stream must end with a terminal stream_cancelled_no_progress SSE error frame");
     await wait(600);
     assert.equal(api.calls(), "", "a single breach must not restart the engine");
     const state = await api.state();

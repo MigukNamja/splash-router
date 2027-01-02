@@ -15,19 +15,28 @@ function abortedPayload(name) {
   return { error: { code: "engine_recovering", message } };
 }
 
-export function replyAborted(res, name, isSse) {
-  assert(res && typeof res === "object", "replyAborted expects a response object");
-  assert(typeof name === "string", "replyAborted expects a model name");
+export function cancelledPayload(name, detail) {
+  assert(typeof name === "string", "cancelledPayload expects a model name");
+  assert(typeof detail === "string" && detail.length > 0, `cancelledPayload expects a non-empty breach detail, received ${detail}`);
+  const message = `${name} stream cancelled: thinking-only budget exceeded (${detail}); the engine is healthy — retry, or retry with a shorter plan / lower thinking budget`;
+  assert(message.includes(name), `cancelledPayload returns a payload naming ${name}, got "${message}"`);
+  assert(!/restarting/i.test(message), `cancelledPayload must not claim a restart for ${name}, got "${message}"`);
+  return { error: { code: "stream_cancelled_no_progress", message } };
+}
+
+function replyWithPayload(res, isSse, payload) {
+  assert(res && typeof res === "object", "replyWithPayload expects a response object");
+  assert(payload?.error, "replyWithPayload expects an error payload");
   if (res.destroyed || res.writableEnded) return null;
   try {
     if (!res.headersSent) {
-      send(res, 503, abortedPayload(name), { "retry-after": "5" });
+      send(res, 503, payload, { "retry-after": "5" });
       return "503";
     }
     const sse = isSse === true || /text\/event-stream/i.test(String(res.getHeader("content-type") || ""));
     if (sse) {
       res.on("error", () => {});
-      res.write(`data: ${JSON.stringify(abortedPayload(name))}\n\n`);
+      res.write(`data: ${JSON.stringify(payload)}\n\n`);
       res.end();
       return "sse";
     }
@@ -35,6 +44,19 @@ export function replyAborted(res, name, isSse) {
     return null;
   }
   return null;
+}
+
+export function replyAborted(res, name, isSse) {
+  assert(res && typeof res === "object", "replyAborted expects a response object");
+  assert(typeof name === "string", "replyAborted expects a model name");
+  return replyWithPayload(res, isSse, abortedPayload(name));
+}
+
+export function replyCancelled(res, name, detail, isSse) {
+  assert(res && typeof res === "object", "replyCancelled expects a response object");
+  assert(typeof name === "string", "replyCancelled expects a model name");
+  assert(typeof detail === "string" && detail.length > 0, `replyCancelled expects a non-empty breach detail, received ${detail}`);
+  return replyWithPayload(res, isSse, cancelledPayload(name, detail));
 }
 
 export function bodyOf(req) {
