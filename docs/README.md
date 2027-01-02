@@ -62,9 +62,9 @@ changing request IDs and timestamps cannot hide a loop. Two checks are used:
   back-to-back (`LOOP_MIN_REPEAT`, default 3, times; block length between
   `LOOP_MIN_PERIOD` and `LOOP_MAX_PERIOD`, default 4..1024 chars) for a
   trailing run of at least `LOOP_MIN_SPAN` chars (default 128), and the
-  repeated block must contain at least one word character — punctuation-only
-  runs (dash/equals rules, `|---|` table separators) never qualify, however
-  long; and
+  repeated block must contain at least one word character — runs made only of
+  punctuation, symbols, or emoji (dash/equals rules, `|---|` table separators,
+  emoji rows) never qualify, however long; and
 - word n-gram repetition for varied wording: after at least `LOOP_MIN_WORDS`
   (default 120) words, at least 65% of 3-word sequences must already have
   appeared (`LOOP_NGRAM` and `LOOP_REPEAT_THRESHOLD` tune this).
@@ -106,7 +106,8 @@ recovery remain available.
 Caveats: a response that legitimately repeats a block 3+ times for a trailing
 run of 128+ chars (for example, a request to repeat a paragraph) is
 indistinguishable from a stuck engine and will be restarted; a loop whose
-repeated block is pure punctuation (no word characters) is no longer caught by
+repeated block carries no letters or digits (pure punctuation, symbols, or
+emoji) is no longer caught by
 the exact check and falls back to the no-progress budget's 128k ceiling. The
 n-gram heuristic can also flag highly templated legitimate prose. Cooldown
 bounds the damage; raise `LOOP_STUCK_MS`, `LOOP_MIN_WORDS`,

@@ -19,8 +19,9 @@ For each candidate period `p` in `[minPeriod, min(maxPeriod, floor(n/minRepeat))
    - `run >= minSpan` (new; default **128**, env `LOOP_MIN_SPAN` via
      `src/state.mjs`, wired exactly like the other `LOOP_*` knobs with `num()`), AND
    - the period block (first `p` chars of the run) contains at least one word
-     character `[\p{L}\p{N}]` — punctuation-only blocks (dash/equals/asterisk/
-     underscore/tilde rules, `|---|` separators) never qualify, regardless of run length.
+     character `[\p{L}\p{N}]` — blocks made only of punctuation, symbols, or
+     emoji (dash/equals/asterisk/underscore/tilde rules, `|---|` separators,
+     emoji runs) never qualify, regardless of run length.
 3. Returns `{ period: p, span: runLength }` for the smallest qualifying `p`;
    `span` is now the RUN length (≥ minSpan). `detectRepetition` and
    `detectStreamLoop` composition unchanged.
@@ -183,15 +184,21 @@ logging nor the persistence gating, so **no consumer files were changed**.
 
 ## Residual risks (accepted, documented — not caught)
 
-1. **Punctuation-only loops** (e.g. `....` forever): the period block has no
-   word character, so the char branch no longer catches them; the ngram branch
-   cannot see them (no words). The 128k no-progress ceiling from #17 remains
-   the backstop. Accepted out-of-scope per the ticket.
+1. **Loops with no letters or digits** (e.g. `....` forever, emoji rows, arrow
+   rules): the period block has no `[\p{L}\p{N}]` character, so the char branch
+   no longer catches them; the ngram branch cannot see them (no words). The
+   128k no-progress ceiling from #17 remains the backstop. Accepted
+   out-of-scope per the ticket.
 2. **Benign word-char structures with a trailing periodic run ≥ 128** (e.g.
    the model emitting the same 40-char sentence 4+ times at the tail) still
    hit. That is indistinguishable from degeneration and arguably should hit;
    the cooldown bounds the damage.
 3. The ngram branch's templated-prose caveat is unchanged by this ticket.
+4. **Scan cost bound**: a text with no word characters at all short-circuits
+   before the period scan (one linear pass). A text that carries word
+   characters elsewhere but ends in a long wordless periodic run still scans
+   one pass per candidate period — bounded by the 8k window times the 1024
+   max period, and such streams end at the #17 no-progress ceiling.
 
 ## Reproduction
 
