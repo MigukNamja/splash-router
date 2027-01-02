@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync, realpathSync, statSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseFlags } from "./flags.mjs";
 
 export const HARVEST_TARGETS = { minTurns: 500, minBytes: 1000000 };
 export const SAMPLE_PER_FILE = 3;
@@ -125,28 +126,26 @@ export function splitTrainHoldout(records) {
   return { train, holdout };
 }
 
-function parseArgs(argv) {
-  assert(Array.isArray(argv), `parseArgs expects an argument list, received ${typeof argv}`);
-  const opts = { sessions: null, out: null, all: true, maxFiles: Infinity, minTurns: HARVEST_TARGETS.minTurns, minBytes: HARVEST_TARGETS.minBytes, samplePerFile: SAMPLE_PER_FILE };
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i];
-    if (arg === "--sessions") opts.sessions = argv[++i];
-    else if (arg === "--out") opts.out = argv[++i];
-    else if (arg === "--all") opts.all = true;
-    else if (arg === "--stop-on-target") opts.all = false;
-    else if (arg === "--max-files") opts.maxFiles = Number(argv[++i]);
-    else if (arg === "--min-turns") opts.minTurns = Number(argv[++i]);
-    else if (arg === "--min-bytes") opts.minBytes = Number(argv[++i]);
-    else if (arg === "--sample-per-file") opts.samplePerFile = Number(argv[++i]);
-    else throw new Error(`unknown argument: ${arg}`);
-  }
-  assert(opts.minTurns > 0, `parseArgs expects a positive --min-turns target, received ${opts.minTurns}`);
-  assert(opts.minBytes > 0, `parseArgs expects a positive --min-bytes target, received ${opts.minBytes}`);
+const HARVEST_FLAGS = {
+  "--sessions": (opts, value) => { opts.sessions = value; },
+  "--out": (opts, value) => { opts.out = value; },
+  "--all": (opts) => { opts.all = true; },
+  "--stop-on-target": (opts) => { opts.all = false; },
+  "--max-files": (opts, value) => { opts.maxFiles = Number(value); },
+  "--min-turns": (opts, value) => { opts.minTurns = Number(value); },
+  "--min-bytes": (opts, value) => { opts.minBytes = Number(value); },
+  "--sample-per-file": (opts, value) => { opts.samplePerFile = Number(value); },
+};
+
+function parseHarvestArgs(argv) {
+  const opts = parseFlags(argv, HARVEST_FLAGS, { sessions: null, out: null, all: true, maxFiles: Infinity, minTurns: HARVEST_TARGETS.minTurns, minBytes: HARVEST_TARGETS.minBytes, samplePerFile: SAMPLE_PER_FILE });
+  assert(opts.minTurns > 0, `parseHarvestArgs expects a positive --min-turns target, received ${opts.minTurns}`);
+  assert(opts.minBytes > 0, `parseHarvestArgs expects a positive --min-bytes target, received ${opts.minBytes}`);
   return opts;
 }
 
 function main() {
-  const opts = parseArgs(process.argv.slice(2));
+  const opts = parseHarvestArgs(process.argv.slice(2));
   if (!opts.sessions) throw new Error("usage: harvest.mjs --sessions <sessions-dir> [--out <file.jsonl>] [--all|--stop-on-target] [--max-files N] [--sample-per-file N]");
   const result = harvestTurns(opts.sessions, opts);
   const sampled = sampleTurns(result.records, opts.samplePerFile);

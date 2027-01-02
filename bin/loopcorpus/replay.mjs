@@ -5,6 +5,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { detectLoop, detectRepetition, detectStreamLoop, LOOP_DEFAULTS } from "../../src/loopdetect.mjs";
 import { harvestTurns, sampleTurns, splitTrainHoldout, SAMPLE_PER_FILE } from "./harvest.mjs";
+import { parseFlags } from "./flags.mjs";
 import { describe, renderHeader, renderRepro, renderSampleTable, renderIntentional, renderAggregates } from "./replay-report.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -25,14 +26,10 @@ const FLAG_HANDLERS = {
   "--json": (opts) => { opts.json = true; },
 };
 
-function parseArgs(argv) {
-  assert(Array.isArray(argv), `parseArgs expects an argument list, received ${typeof argv}`);
-  const opts = { corpus: DEFAULT_CORPUS, sessions: null, branch: "both", thresholds: {}, chunk: 32, samplePerFile: SAMPLE_PER_FILE, all: true, maxFiles: Infinity, out: null, json: false };
-  for (let i = 0; i < argv.length; i++) {
-    const handler = FLAG_HANDLERS[argv[i]];
-    if (!handler) throw new Error(`unknown argument: ${argv[i]}`);
-    handler(opts, argv[++i]);
-  }
+const REPLAY_DEFAULTS = { corpus: DEFAULT_CORPUS, sessions: null, branch: "both", thresholds: {}, chunk: 32, samplePerFile: SAMPLE_PER_FILE, all: true, maxFiles: Infinity, out: null, json: false };
+
+function parseReplayArgs(argv) {
+  const opts = parseFlags(argv, FLAG_HANDLERS, REPLAY_DEFAULTS);
   if (!["loop", "ngram", "both"].includes(opts.branch)) throw new Error(`--branch must be loop, ngram, or both`);
   assert(Number.isInteger(opts.chunk) && opts.chunk > 0, `--chunk must be a positive integer, received ${opts.chunk}`);
   assert(Number.isFinite(opts.samplePerFile) && opts.samplePerFile >= 0, `--sample-per-file must be a finite count of at least 0, received ${opts.samplePerFile}`);
@@ -168,7 +165,7 @@ function harvestSplits(opts, branches) {
 }
 
 function main() {
-  const opts = parseArgs(process.argv.slice(2));
+  const opts = parseReplayArgs(process.argv.slice(2));
   const branches = opts.branch === "both" ? ["loop", "ngram"] : [opts.branch];
   const fixtures = loadFixtures(opts.corpus);
   assert(fixtures.length > 0, `the replay corpus must not be empty, loadFixtures returned ${fixtures.length} fixtures`);
