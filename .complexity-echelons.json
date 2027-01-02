@@ -11,6 +11,7 @@
     "splashd-restart": 0,
     "splashd-smoke": 0,
     "tierA-hardening": 0,
-    "tierB-hardening": 0
+    "tierB-hardening": 0,
+    "zanityd": 0
   }
 }

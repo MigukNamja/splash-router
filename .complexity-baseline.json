@@ -37,6 +37,9 @@
       },
       "tierB-hardening": {
         "loc": 104
+      },
+      "zanityd": {
+        "loc_per_fn": 17
       }
     },
     "A4_upward_edges": []
