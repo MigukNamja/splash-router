@@ -7,6 +7,8 @@
     "comment-gate/README.md",
     "docs/CUTOVER.md",
     "docs/README.md",
-    "docs/architecture/gates.md"
+    "docs/architecture/gates.md",
+    "docs/reports/issue-18-baseline.md",
+    "docs/reports/issue-18-hardening.md"
   ]
 }
