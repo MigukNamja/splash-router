@@ -26,10 +26,10 @@ jobs:
           ZANITY_SHA256: c5c4dfb2cc2bbf07738e2e42feeaa98cadded2a49f2c2badf89d0ff17595fbb9
         run: |
           set -euo pipefail
-          curl -sSfL -o zanity \
+          curl -sSfL -o "$RUNNER_TEMP/zanity" \
             "https://github.com/benomahony/zanity/releases/download/v${ZANITY_VERSION}/zanity-linux-x86_64"
-          echo "${ZANITY_SHA256}  zanity" | sha256sum -c -
-          sudo install -m 0755 zanity /usr/local/bin/zanity
+          echo "${ZANITY_SHA256}  $RUNNER_TEMP/zanity" | sha256sum -c -
+          sudo install -m 0755 "$RUNNER_TEMP/zanity" /usr/local/bin/zanity
           zanity --version
 
       - name: Install the pinned npm development dependencies
