@@ -1,0 +1,10 @@
+H0eKSqKa8S0uSu,yS4yu8O,KCu08mC0Cye4i84yK00G00KiWaa,G8,KmSe48We8KqimSuy0GSCaWK8CS4iWu,am0qC,yKm,eCKqeGq4KmyiqG0iuKWmW,WiC08G04G8CCKSemaya4y4umuy8ye4,KaC,00Seiuey8KeW8eqq0au8,ayWmmO,ieKyum,iGq4uu,GaCu0nqKKGGqC44SC,mWCaWyuiS0uSOmSiiSiKyWKmO0uqui8WWKC0ymOaOaa,GK8CWa,quey48WmquG4eyqSuCSqmq84WKmGCq4G04eOmaHK8K,i40uG4aamG4,uyumeqa,8GOmS,0uuiOKCqGqu8qK4S,WWKGKK8aayWK4OK84S8qW,SS0qC4iKHSy,ey8O0ySmKu8GyKGWau,y8ye0S4qOuCeSCKaqm,yeG8iTKe8uO8eayqKayii4WKKOeSCmiKWGye48aSyOOuaqi4Cieeyymii8GSOye8u4SCG48,eCSGq8y8eCqia4SKS0uOi0qOOCOeO84SuaS4qOeiO,um,iyWGO0q,0K04SG08GqqySqqiKueS48ameeK,O4mm08ui,Omq8iCCGuOmSiCei,Ku8K0OmS4i4qy,0eayemuu8G48K0uO,O8SuCGO0a8a4aeKSSuyiCq4ayi4Weym,OeqaGya4GiGWKCCeOy0Gu8m44qe,GOei4GWeW
+
+@@ -12,7 +12,7 @@ function route(request) {
+-  return forward(request);
++  return forwardWithRetry(request);
+ }
+
+ // the handler keeps its signature
+ // the handler keeps its signature
+ // the handler keeps its signature

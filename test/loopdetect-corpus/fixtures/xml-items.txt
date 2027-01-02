@@ -1,0 +1,7 @@
+9GCyS4Ka8uKWiGiea0u,4KyG848KWCTmuy8OeK,yOaSDuKe,qSyu0Kyy,,Gmy,Weu8W,KuuGm0GSWGCC4eG4G,SmyGm8,,auTa,,m0OKOS4,KW00u44GSySS40yeiS00aaqeO,KOq4ua4qWq8WSKiSeGC8WCS,SyuGWGOyq,eGeiO0C,aO,KKGqKy08WyyKqu0OOqGeG4SqSu4m,q40yay8ym848uqaK4qqSqGmeO0eKKGSK4q0CW4OmmC00i404,C0mqmW4m,mmamWq8WWKKyiSeiKiKGGOyyq,WOaWeiW84CuSO8e0GGKu8eyaeqiOOm,que8COSm048,S,,SySWa0a4G0muWuSiGOSi,aqSiya8ua4iKGeS0,KG,OmOK,yeaSu88Ky,iWqCOqC4m4qG,u,09WG4CW8CGyCuqSW8,Oaeeq,K400,0aKWG00ymOS0,qKuuK8mmGCum4uW4yK0Wmq0SqeuuS444aymSim8S,8KqKOWGCCmaG4G84mCOCGOSi0qm8yGaaeemeOqyO0S0q0GauyeWe,eiK0uKbO0,4imCWyOSaueWG,iGeC,KqW00qCSeOyqGqC8um88ee0eaOmaumimy4G,em0eC00Ca4i0q00004uiiaKyqySWq8yyeWyq8yaqauq0aK,KyKW,q0e0K008OeGSmq8Sa4me4q88CqCm8yGSCaeu,S
+
+<items>
+  <item id="1"><name>alpha</name><state>ready</state></item>
+  <item id="2"><name>beta</name><state>loading</state></item>
+  <item id="3"><name>gamma</name><state>ready</state></item>
+</items>

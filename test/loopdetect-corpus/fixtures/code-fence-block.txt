@@ -1,0 +1,14 @@
+RSu8,u0uuu,0mS8WG0yyyqam84KO4SOGOKeueiCuGW4GSqu4K8yuSqKuKqCCyiSCO0KyGmyqSaSOGimqG,u0eimm8SeGma8KyS,84,a8Sq44u4GG,yuu0GG,iqG00uy4,CKeC4yaqGiKW4eymSqGKaKyqq4OeG48mSOWym0uqy0O,WqGGWKW0,CGWCayGG0q,miamu0OiW0Cema4K8a,W48eeC8K4SySqeWqOiWKi0OOKjC0W4iiyCiuiqa8qKyaC,ey4yOKiSKKqOW00OK0yCKa0m,OS,miSi0GKWK8eWyK8m8WayemC0SaCWWWi8W8KSqq0OimGqyG4C0C4CruCOW44GmOWGqeuO,euy4m88e,SqmWGG8SqO,iu0uum0y88y,Cqqqyeq04,uKC,8yya4y8eOue,80WWSWaeO,,i8qSaOCqm4iK,88,iWaeG,COKGOya4uOmSSG4SG,Cm,yyq4COCuqKOW4qyaaumCqKWCqaaWG4yKO0eSqCey,8G0qqKeCW8i4KaKmmSummuWyOi,4WWC8K08WG,08qWSG4OuyiOC8qGume4SqWqya0uCySmei,iCWC8,uyyuOq,m,O8y8S0imOS,KCDSSOeG8uCeaCu8ueOGm4KG,ym,Ga00q8GWCummKy88yS4Wmq4KGa0G0e4mu4GiCiSaS4WieCmyOmyyq4i,iSyKK8C4C
+
+```python
+def warm(engine):
+    return engine.reload()
+```
+
+```bash
+curl -s localhost:8080/health
+```
+
+```text
+queue drained in 42ms
+```

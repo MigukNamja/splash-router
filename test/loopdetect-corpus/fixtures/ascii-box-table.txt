@@ -1,0 +1,7 @@
+68mumqGuqme8rG,yCeGuSaCWyGOu8eiGKGmqy,auWKCWiOy8a8a,O,y0uiaaWeOyCyCi0O8,WyO0m0CmS,C4aC8amy8,,KSWi00,WqK,O0iW,uOqOWyGy8a,aWKS04a0yOC0CqauWyqu0uuyKSqO0qeOOyqCiSWuSOmS0qC,CqCWy4i0KqS4Siim,KW,,eq0yyeOiyiWue4SqqiqOqauqqi08yS,0iWOaiW4WuSqSuCGqiSKGOOG8CiWGuiiSOC08K4iS4SGeiCa0y,0,S04KWyCO08OGK0OKm00SaO,CauO4,SWm0jyqaeK4eGeWe4OiaeWGW,qy4i8q80eS8Sm0Ka04WiOO4Wim0G,GqS8meuGCe,yq4,4WSy4uuCqmi,qGaG4,qOCuC8i0KmyuCe,eieG4ayquey08CWu;qymaSyeOe0S8GOuWCSW40iOSqC0Oa4S0OeK8OKWGqK8O0W8uSGSSqeOaCyOqyKSaGqSy,qOiC08CmuqS0aCyu4SyuS0aC,CKKKKS,8aGm8e4,0Wq,iq00iGCmqii4GCSC0KamKSu,iSmOe8,ei4eC,uSmqKy8SauyO04yu8eSKKG8q844eGS,u04WGOKq44iKOK4,S0a,,,uieGeaqCq0aO0O4yi,eS,08q,C,8u48WSmKi8COumm0W4OWWqieSaWyuyqiCmC8C8qWi,qKKOOaW
+
++--------+--------+
+| alpha  | 95     |
++--------+--------+
+| beta   | 61     |
++--------+--------+

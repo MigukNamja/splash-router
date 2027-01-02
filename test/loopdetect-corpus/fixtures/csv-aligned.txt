@@ -1,0 +1,7 @@
+1KSqaqieaC44aG8mqSayme440WWOyemm4C8ui,CG,aO8WueOG,aSiaWGWSi,qyi,8O0K0myqmuCWi0iyG,Si404,uOuS,OaWaS0eSCCyuWyi,iK0mG0iC8emOySy40SSKKOyGCuOK,aiCq0G8OS8y,CumuuWeK8iyOCWSu0S,41mqOS0e8GWiK,aeiyC,C08K4K8aWeKOieq4GqWCaGK,aamOK8WiqG4S0eSySuSSGuWOO888iWaCqaO0q8ySiimO,ea4O0GuOqW4GmiiuqGSGaKu0GOOCWuyiC0Gmm0uSWG84SO0iOquS,8,a,COSyS4eKiqWeq08muO,q0aGC4eSGe0y0G0SC4uaSyKmq4au0KyOGy4yW0Sqea4,,KyyGKq,qeCK0Cm8OC,u,OaaOi,48a,aSGyi4vO,aSeyq8qu8W4,WCyGuqG4m4844eKCuqaCK4a44mmC0GyGSyKOi0C,iKOOWm0OCae8i0mqiaSqi,mOWKu4,S4,iqOmO48iCuK8qaOa0a8uGO8yySu0KS8Cauyeq4KyOKKKe8uO0G0au0,qC80GSyuS8OmaGqCa4mOKymyCWqqaWemyCum,Suq4ueqS,u80yeGO,qqCK88G4GuCyqyGGauKSmium0yKuqCCqyS,8aeWu8GSaaSu0K0iSuu8K,8q0ySS0maWmeaaWqiKu4KueCWOSK844K
+
+name   , score , verdict
+alpha  , 95    , pass
+beta   , 61    , pass
+gamma  , 42    , fail
+delta  , 88    , pass

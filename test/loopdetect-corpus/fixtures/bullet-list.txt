@@ -1,0 +1,6 @@
+Wa,8qiiWqK4G0,ear4OKeKmiWuKGuqWSeOGi,Se0ameaue8OSWqyCa0C,u8i8WOuW40iCmK,8uqmy8408W4SC4eG0i0uuyGq84G,Gq0aGqq0auy,mS4Gmye4,yWuC04CKKK4WS4amaiiyamOq8qWiSSKmK0uOCKK0iqyu8OSaG0G,WyOK4Ou00SuyCG,SWy,,4m8,m8O4m,yiCWOCCW0uuOumHmquSuK,Sa,ii8eu08SGy,q8yuOaSSui40uC4GKy8OmiOWaSiW4a,a0e8,GGiOyaqaOie,,GmeSe8mWmC4yee088OaS4CyqC8maiK,COOqWauy0G8S048,aymm048yOWK8eyaiG,iOq4K4mi,Ciqi,,50yuO4uWSSKmOGeCO4e04WK8eaem,uiKiuCi8a840048i0uSCWymSOOyu8OW4Oim,uOiS0uWa,O8iaCWKK8qO4,,q80muiCem,0auSa,KCuSiK,WC,e804uKi0SWK0Cuaa,mG484C0OC8,KGe8qemCymSa4eSS8yCW0O4mGii44mOKuKqSaqi4uKKmu8CWCq,iui8eGKmaqCGOCOS4yO,0OiuWS4Sm0WOyS84CKGmG,GeqGqyOq4aW0aOeuiuiu4CiGaqW4i048eq0q8K,,yCimeGqiq,yySOWO44SKuuamC8,Gu,SWiqiquK4ziama,KmGOq0m,CqKW
+
+- drain the queue before the restart
+- verify the health probe twice
+- keep the other engine warm
+- record the decision in telemetry
