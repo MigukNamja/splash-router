@@ -5,7 +5,10 @@ url = "http://127.0.0.1:8080"
 model = "google/embeddinggemma-2"
 
 [infer]
-url = "http://127.0.0.1:8009"
+# Route through the duty-cycle proxy (port 8011), which paces requests so the
+# model server's GPU-busy mean stays under the 0.25 cap; direct-to-backend
+# runs are unpaced.
+url = "http://127.0.0.1:8011"
 model = "drex-max-v1-affine-q4"
 concurrency = 1
 max_request_bytes = 250000
