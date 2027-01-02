@@ -106,11 +106,21 @@ test("loop inside the last 8k window of a long stream", () => {
   assert.equal(hit.period, block.length);
 });
 
-test("punctuation-only long runs never qualify regardless of length", () => {
+test("symbol, emoji, and punctuation-only long runs never qualify regardless of length", () => {
   assert.equal(detectLoop(filler(300) + "-".repeat(500)), null, "a 500-char dash rule must not hit");
   assert.equal(detectLoop(filler(300) + "=".repeat(200)), null, "a 200-char equals rule must not hit");
   assert.equal(detectLoop(filler(300) + "*".repeat(250)), null, "a 250-char asterisk rule must not hit");
   assert.equal(detectLoop(filler(300) + "~".repeat(300)), null, "a 300-char tilde rule must not hit");
+  assert.equal(detectLoop(filler(300) + "\u{2192}".repeat(200)), null, "a 200-char arrow-symbol rule must not hit");
+  assert.equal(detectLoop(filler(300) + "\u{1F501}".repeat(150)), null, "a 300-code-unit astral emoji rule must not hit");
+  assert.equal(detectLoop(filler(300) + "\uD800".repeat(200)), null, "a 200-unit lone-surrogate run must not hit");
+});
+
+test("astral word characters qualify through the width table", () => {
+  const hit = detectLoop("\u{1D44E}bcd".repeat(40));
+  assert.ok(hit, "an astral-letter periodic tail should be detected");
+  assert.equal(hit.period, 5);
+  assert.equal(hit.span, 200);
 });
 
 test("table separator tails never qualify", () => {

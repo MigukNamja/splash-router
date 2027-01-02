@@ -53,6 +53,7 @@ export function detectLoop(text, opts = {}) {
   let wsRun = 0;
   for (let i = n - 1; i >= 0 && /\s/.test(text[i]); i--) wsRun++;
   const widths = wordCharWidths(text);
+  if (!widths.some((width) => width > 0)) return null;
   for (let p = minPeriod; p <= maxP; p++) {
     const span = minRepeat * p;
     if (span <= wsRun) continue;
