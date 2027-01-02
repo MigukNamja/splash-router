@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { StringDecoder } from "node:string_decoder";
 import { detectStreamLoop } from "./loopdetect.mjs";
 import { budgetBreach, noteBreach } from "./noprogress.mjs";
-import { replyAborted } from "./http.mjs";
+import { replyCancelled } from "./http.mjs";
 
 export function appendTail(ctx, tail, text) {
   assert(ctx?.loopOpts, "appendTail expects loop options");
@@ -93,20 +93,22 @@ function clearLoop(entry) {
   entry.loopMisses = 0;
 }
 
-function cancelStream(entry) {
+function cancelStream(entry, hit) {
   assert(entry?.res, "cancelStream expects a stream entry with a response");
   assert(typeof entry?.name === "string", "cancelStream expects a named stream entry");
+  assert(hit && typeof hit === "object", "cancelStream expects a budget breach hit");
+  assert(typeof hit?.detail === "string" && hit.detail.length > 0, `cancelStream expects a breach hit with a detail string, received ${hit?.detail}`);
   entry.aborted = true;
   try { entry.request?.destroy(); }
   catch (error) { console.error(`[router] could not close upstream request for ${entry.name}: ${error.message}`); }
   let replied = null;
   try {
-    replied = replyAborted(entry.res, entry.name, entry.sse);
+    replied = replyCancelled(entry.res, entry.name, hit.detail, entry.sse);
   } catch (error) {
     console.error(`[router] could not reply to the cancelled request for ${entry.name}: ${error.message}`);
   }
   if (!replied && !entry.res.destroyed && !entry.res.writableEnded) entry.res.destroy();
-  const detail = replied === "503" ? "503 engine_recovering" : replied === "sse" ? "a terminal SSE error frame" : "no terminal reply";
+  const detail = replied === "503" ? "503 stream_cancelled_no_progress" : replied === "sse" ? "a terminal SSE error frame" : "no terminal reply";
   console.log(`[router] ${entry.name}: cancelled stream answered with ${detail}`);
 }
 
@@ -120,7 +122,7 @@ function checkNoProgress(ctx, entry, now) {
   entry.breached = true;
   noteBreach(ctx.models[entry.name], now);
   console.warn(`[router] ${entry.name}: thinking-only stream exceeded the no-progress budget (${hit.detail}); cancelling the request so the client can retry`);
-  cancelStream(entry);
+  cancelStream(entry, hit);
 }
 
 function checkLoop(ctx, entry, isSse, now) {
