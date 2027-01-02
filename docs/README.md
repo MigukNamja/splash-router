@@ -169,10 +169,16 @@ Connection failures, upstream 502/504 responses, and Splash recovery 503s
 Other upstream 503 responses are passed through rather than causing a restart.
 A failure after response headers have been sent disconnects that active stream;
 it is not replayed. Requests aborted by a restart or kill, or cancelled by the
-no-progress budget, are answered before the connection closes: a 503
-`engine_recovering` with `retry-after` while response headers have not been
-sent, or a best-effort terminal SSE error frame mid-stream; when neither is
-possible the socket is destroyed. Queued requests are unaffected: they still
+no-progress budget, are answered before the connection closes with the code
+that matches what happened: a restart or kill abort answers a 503
+`engine_recovering` ("is restarting; retry shortly"), because the engine
+really is going away; a no-progress cancellation answers
+`stream_cancelled_no_progress` with the breach detail and retry guidance —
+the engine is healthy, so retry, or retry with a shorter plan / lower
+thinking budget — because nothing is restarting. Both carry `retry-after`
+and use the same shapes: a 503 while response headers have not been sent, or
+a best-effort terminal SSE error frame mid-stream; when neither is possible
+the socket is destroyed. Queued requests are unaffected: they still
 wait and flush when the model serves again. Requeued requests use
 `RECOVERY_WAIT_MS` (default `WAIT_MS`, 300000 ms), so a normal multi-minute
 reload does not produce a premature error.
